@@ -10,17 +10,17 @@ export default async function Header() {
     <div className="bg-card border-b shadow-sm">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between py-4">
-          <div className="min-w-0 flex-shrink">
-            <h1 className="text-foreground truncate text-xl font-bold sm:text-2xl">
+          <div className="flex-shrink min-w-0">
+            <h1 className="text-foreground text-xl sm:text-2xl font-bold truncate">
               {translations.app.title}
             </h1>
-            <p className="text-muted-foreground truncate text-xs sm:text-sm">
+            <p className="text-muted-foreground text-xs sm:text-sm truncate">
               {translations.app.subtitle}
             </p>
           </div>
 
           {session?.user && (
-            <div className="ml-4 flex-shrink-0">
+            <div className="flex-shrink-0 ml-4">
               <UserMenu user={session.user} userRole={userRole} />
             </div>
           )}

@@ -126,8 +126,9 @@ export default function ExpenseView({
     if (!deletingExpense) return;
 
     try {
-      const { deleteExpenseAction } =
-        await import("@/lib/actions/expense-actions");
+      const { deleteExpenseAction } = await import(
+        "@/lib/actions/expense-actions"
+      );
       await deleteExpenseAction(deletingExpense.id);
     } catch (error) {
       console.error("Error deleting expense:", error);
