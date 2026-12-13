@@ -30,6 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import TypeBadge from "@/components/shared/TypeBadge";
+import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
+import ReceiptActions from "@/components/shared/ReceiptActions";
 import WhatsAppLotReportButton from "@/components/shared/WhatsAppLotReportButton";
 import ContributionModal from "@/components/modals/ContributionModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
@@ -623,10 +625,24 @@ export default function LotDetailView({
                           )}
                           <span>{contribution.receiptNumber || "—"}</span>
                         </div>
+                        {contribution.thirdPartyReceiptNumber && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                            <span className="font-medium">
+                              {contribution.thirdPartyReceiptNumber}
+                            </span>
+                            <ReceiptStatusBadge
+                              status={contribution.thirdPartyReceiptStatus}
+                            />
+                          </div>
+                        )}
                       </TableCell>
                       {isAdmin && (
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-center gap-2">
+                            <ReceiptActions
+                              contribution={contribution}
+                              lotNumber={lot.lotNumber}
+                            />
                             <Button
                               variant="ghost"
                               size="sm"

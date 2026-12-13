@@ -182,7 +182,7 @@
 
 #### 📋 Follow-ups
 
-- [ ] Add receipt actions (share / upload signed) to the lot detail view
+- ✅ Add receipt actions (share / upload signed) to the lot detail view _(2026-12-13)_
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 
 ### ✅ Bug Fixes
