@@ -26,6 +26,7 @@ export interface PayerFields {
 export interface ThirdPartyReceiptFields extends PayerFields {
   paymentMethod: string | null;
   paymentReference: string | null;
+  receivingAccountId: string | null;
   receivingBank: string | null;
   accountLast4: string | null;
   workLocation: string | null;

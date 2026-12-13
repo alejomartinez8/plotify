@@ -89,14 +89,8 @@ export const ThirdPartyReceiptSchema = z
       message: t.errors.paymentMethodRequired,
     }),
     paymentReference: optionalText(100),
-    // Bank fields only apply to transfers (checked in superRefine)
-    receivingBank: optionalText(100),
-    accountLast4: z
-      .preprocess(
-        trimmed,
-        z.string().regex(/^(\d{4})?$/, t.errors.accountLast4Invalid)
-      )
-      .transform((value) => value || null),
+    // The receiving account only applies to transfers (checked in superRefine)
+    receivingAccountId: optionalText(50),
     workLocation: optionalText(200).transform(
       (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
     ),
@@ -116,30 +110,28 @@ export const ThirdPartyReceiptSchema = z
         message: t.errors.docNumberInvalid,
       });
     }
-    if (data.paymentMethod === "transfer") {
-      if (!data.receivingBank) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["receivingBank"],
-          message: t.errors.receivingBankRequired,
-        });
-      }
-      if (!data.accountLast4) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["accountLast4"],
-          message: t.errors.accountLast4Invalid,
-        });
-      }
+    if (data.paymentMethod === "transfer" && !data.receivingAccountId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["receivingAccountId"],
+        message: t.errors.receivingAccountRequired,
+      });
     }
   })
   .transform((data) =>
-    data.paymentMethod === "cash"
-      ? { ...data, receivingBank: null, accountLast4: null }
-      : data
+    data.paymentMethod === "cash" ? { ...data, receivingAccountId: null } : data
   );
 
 export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
+
+/**
+ * Receipt data as stored on the contribution: the bank and last digits are
+ * a snapshot of the receiving account, so issued receipts never change.
+ */
+export type ThirdPartyReceiptData = ThirdPartyReceiptInput & {
+  receivingBank: string | null;
+  accountLast4: string | null;
+};
 
 /**
  * Default payer stored on a lot. Every field is optional (lots can exist
@@ -217,8 +209,7 @@ export const THIRD_PARTY_FORM_FIELDS = [
   "payerEmail",
   "paymentMethod",
   "paymentReference",
-  "receivingBank",
-  "accountLast4",
+  "receivingAccountId",
   "workLocation",
   "workDescription",
 ] as const;

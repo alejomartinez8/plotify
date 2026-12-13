@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { translations } from "@/lib/translations";
 import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 import {
@@ -8,6 +8,8 @@ import {
   type PaymentMethod,
 } from "@/types/third-party-receipt.types";
 import { Contribution } from "@/types/contributions.types";
+import { ReceivingAccount } from "@/types/receiving-accounts.types";
+import { getReceivingAccountsAction } from "@/lib/actions/receiving-account-actions";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { Textarea } from "@/components/ui/Textarea";
@@ -21,6 +23,14 @@ import {
 import { FieldError } from "@/components/shared/PayerFieldsSection";
 
 const t = translations.thirdPartyReceipt;
+const accountTypes = translations.receivingAccounts.accountTypes;
+
+function formatAccountLabel(account: ReceivingAccount): string {
+  const label = `${account.bankName} · ${accountTypes[account.accountType]} ****${account.accountLast4}`;
+  return account.active
+    ? label
+    : `${label} (${translations.receivingAccounts.inactive})`;
+}
 
 interface ReceiptDetailsSectionProps {
   defaults?: Contribution | null;
@@ -38,6 +48,28 @@ export default function ReceiptDetailsSection({
     defaults?.paymentMethod === "cash" ? "cash" : "transfer"
   );
   const isTransfer = paymentMethod === "transfer";
+  const [accounts, setAccounts] = useState<ReceivingAccount[] | null>(null);
+  const [accountId, setAccountId] = useState(
+    defaults?.receivingAccountId ?? ""
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    getReceivingAccountsAction().then((result) => {
+      if (!cancelled) setAccounts(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Active accounts, plus the one already used even if it was deactivated
+  const accountOptions = (accounts ?? []).filter(
+    (account) => account.active || account.id === defaults?.receivingAccountId
+  );
+  // With a single option there is nothing to choose
+  const selectedAccountId =
+    accountId || (accountOptions.length === 1 ? accountOptions[0].id : "");
 
   return (
     <>
@@ -80,34 +112,33 @@ export default function ReceiptDetailsSection({
             <FieldError messages={errors?.paymentReference} />
           </div>
           {isTransfer && (
-            <>
-              <div className="space-y-2">
-                <Label htmlFor="receivingBank">{t.receivingBank}</Label>
-                <Input
-                  name="receivingBank"
-                  id="receivingBank"
-                  defaultValue={defaults?.receivingBank || ""}
-                  required
-                  disabled={disabled}
-                  maxLength={100}
-                />
-                <FieldError messages={errors?.receivingBank} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="accountLast4">{t.accountLast4}</Label>
-                <Input
-                  name="accountLast4"
-                  id="accountLast4"
-                  defaultValue={defaults?.accountLast4 || ""}
-                  required
-                  disabled={disabled}
-                  inputMode="numeric"
-                  pattern="\d{4}"
-                  maxLength={4}
-                />
-                <FieldError messages={errors?.accountLast4} />
-              </div>
-            </>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="receivingAccountId">{t.receivingAccount}</Label>
+              <Select
+                name="receivingAccountId"
+                value={selectedAccountId}
+                onValueChange={setAccountId}
+                required
+                disabled={disabled}
+              >
+                <SelectTrigger id="receivingAccountId" className="w-full">
+                  <SelectValue placeholder={t.selectReceivingAccount} />
+                </SelectTrigger>
+                <SelectContent>
+                  {accountOptions.map((account) => (
+                    <SelectItem key={account.id} value={account.id}>
+                      {formatAccountLabel(account)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {accounts && accountOptions.length === 0 && (
+                <p className="text-muted-foreground text-sm">
+                  {t.noActiveAccounts}
+                </p>
+              )}
+              <FieldError messages={errors?.receivingAccountId} />
+            </div>
           )}
         </div>
       </fieldset>

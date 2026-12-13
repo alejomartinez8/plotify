@@ -20,6 +20,10 @@ vi.mock("@/lib/actions/third-party-receipt-actions", () => ({
   attachSignedReceiptAction: vi.fn(),
 }));
 
+vi.mock("@/lib/actions/receiving-account-actions", () => ({
+  getReceivingAccountsAction: vi.fn().mockResolvedValue([]),
+}));
+
 const t = translations.thirdPartyReceipt;
 
 const lotBase: Lot = {

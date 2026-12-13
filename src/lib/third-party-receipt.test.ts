@@ -9,6 +9,7 @@ import {
   buildReceiptsCsv,
 } from "./third-party-receipt";
 import { RECEIPT_WORK_DEFAULTS } from "./constants";
+import { translations } from "./translations";
 
 const validInput = {
   payerDocType: "NIT",
@@ -20,8 +21,7 @@ const validInput = {
   payerEmail: "",
   paymentMethod: "transfer",
   paymentReference: "",
-  receivingBank: "Bancolombia",
-  accountLast4: "4321",
+  receivingAccountId: "acc-1",
   workLocation: "Vía interna",
   workDescription: "Cunetas",
 };
@@ -51,29 +51,25 @@ describe("document numbers", () => {
 });
 
 describe("ThirdPartyReceiptSchema", () => {
-  it("does not require bank fields for cash and clears them", () => {
+  it("does not require a receiving account for cash and clears it", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
       paymentMethod: "cash",
-      receivingBank: "",
-      accountLast4: "",
     });
     expect(result.success).toBe(true);
-    expect(result.data?.receivingBank).toBeNull();
-    expect(result.data?.accountLast4).toBeNull();
+    expect(result.data?.receivingAccountId).toBeNull();
   });
 
-  it("requires bank and last 4 digits for transfers", () => {
+  it("requires a receiving account for transfers", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
       paymentMethod: "transfer",
-      receivingBank: "",
-      accountLast4: "",
+      receivingAccountId: "",
     });
     expect(result.success).toBe(false);
-    const errors = result.error?.flatten().fieldErrors;
-    expect(errors?.receivingBank).toBeDefined();
-    expect(errors?.accountLast4).toBeDefined();
+    expect(result.error?.flatten().fieldErrors.receivingAccountId).toEqual([
+      translations.thirdPartyReceipt.errors.receivingAccountRequired,
+    ]);
   });
 
   it("falls back to the fixed work location and description", () => {
@@ -110,14 +106,12 @@ describe("ThirdPartyReceiptSchema", () => {
     expect(result.error?.flatten().fieldErrors.payerDocNumber).toHaveLength(1);
   });
 
-  it("requires exactly 4 account digits and a known payment method", () => {
+  it("requires a known payment method", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
-      accountLast4: "12a4",
       paymentMethod: "check",
     });
     const errors = result.error?.flatten().fieldErrors;
-    expect(errors?.accountLast4).toBeDefined();
     expect(errors?.paymentMethod).toBeDefined();
   });
 

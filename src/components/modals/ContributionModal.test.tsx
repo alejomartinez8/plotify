@@ -14,6 +14,27 @@ vi.mock("@/lib/actions/contribution-actions", () => ({
   updateContributionAction: vi.fn(),
 }));
 
+vi.mock("@/lib/actions/receiving-account-actions", () => ({
+  getReceivingAccountsAction: vi.fn().mockResolvedValue([
+    {
+      id: "acc-1",
+      bankName: "Bancolombia",
+      accountType: "savings",
+      accountLast4: "4321",
+      holderName: null,
+      active: true,
+    },
+    {
+      id: "acc-old",
+      bankName: "Banco Viejo",
+      accountType: "checking",
+      accountLast4: "0000",
+      holderName: null,
+      active: false,
+    },
+  ]),
+}));
+
 const lots: Lot[] = [
   {
     id: "lot-1",
@@ -40,14 +61,12 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
     screen.getByLabelText(translations.labels.date),
     "2026-01-01"
   );
-  await user.type(
-    screen.getByLabelText(translations.thirdPartyReceipt.receivingBank),
-    "Bancolombia"
-  );
-  await user.type(
-    screen.getByLabelText(translations.thirdPartyReceipt.accountLast4),
-    "4321"
-  );
+  // The only active account is preselected once the accounts load
+  await waitFor(() => {
+    expect(
+      screen.getByLabelText(translations.thirdPartyReceipt.receivingAccount)
+    ).toHaveTextContent("Bancolombia");
+  });
 }
 
 describe("ContributionModal", () => {
@@ -116,7 +135,7 @@ describe("ContributionModal", () => {
       .calls[0][1] as FormData;
     expect(formData.get("payerDocType")).toBe("CC");
     expect(formData.get("paymentMethod")).toBe("transfer");
-    expect(formData.get("accountLast4")).toBe("4321");
+    expect(formData.get("receivingAccountId")).toBe("acc-1");
   });
 
   it("shows the processing state while the submission is in flight", async () => {

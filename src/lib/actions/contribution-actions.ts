@@ -11,9 +11,10 @@ import {
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
 import { checkAdminAccess } from "./helpers";
+import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
 import {
   ThirdPartyReceiptSchema,
-  ThirdPartyReceiptInput,
+  ThirdPartyReceiptData,
   readThirdPartyFormData,
   hasThirdPartyData,
 } from "@/lib/third-party-receipt";
@@ -44,16 +45,53 @@ export type ContributionState = {
 };
 
 type ReceiptValidation =
-  | { success: true; data: ThirdPartyReceiptInput }
+  | { success: true; data: ThirdPartyReceiptData }
   | { success: false; errors: Partial<Record<string, string[]>> };
 
-function validateReceipt(formData: FormData): ReceiptValidation {
+/**
+ * Validates the receipt fields and resolves the receiving account. Only
+ * active accounts can be picked, except the one the contribution already
+ * uses. Bank and last digits are copied from the account as a snapshot.
+ */
+async function validateReceipt(
+  formData: FormData,
+  currentAccountId: string | null = null
+): Promise<ReceiptValidation> {
   const result = ThirdPartyReceiptSchema.safeParse(
     readThirdPartyFormData(formData)
   );
-  return result.success
-    ? { success: true, data: result.data }
-    : { success: false, errors: result.error.flatten().fieldErrors };
+  if (!result.success) {
+    return { success: false, errors: result.error.flatten().fieldErrors };
+  }
+
+  const { receivingAccountId } = result.data;
+  if (!receivingAccountId) {
+    return {
+      success: true,
+      data: { ...result.data, receivingBank: null, accountLast4: null },
+    };
+  }
+
+  const account = await getReceivingAccountById(receivingAccountId);
+  if (!account || (!account.active && account.id !== currentAccountId)) {
+    return {
+      success: false,
+      errors: {
+        receivingAccountId: [
+          translations.thirdPartyReceipt.errors.receivingAccountInactive,
+        ],
+      },
+    };
+  }
+
+  return {
+    success: true,
+    data: {
+      ...result.data,
+      receivingBank: account.bankName,
+      accountLast4: account.accountLast4,
+    },
+  };
 }
 
 export async function createContributionAction(
@@ -82,7 +120,7 @@ export async function createContributionAction(
 
   const validatedFields = CreateContribution.safeParse(rawData);
   // Every new contribution needs its third-party receipt (DIAN evidence).
-  const receipt = validateReceipt(formData);
+  const receipt = await validateReceipt(formData);
 
   if (!validatedFields.success || !receipt.success) {
     const errors = {
@@ -118,17 +156,20 @@ export async function createContributionAction(
   } = validatedFields.data;
 
   try {
-    const result = await createContribution({
-      lotId,
-      type,
-      amount,
-      date,
-      description: description || "",
-      receiptNumber: receiptNumber || null,
-      receiptFileId: receiptFileId || null,
-      receiptFileUrl: receiptFileUrl || null,
-      receiptFileName: receiptFileName || null,
-    }, receipt.data);
+    const result = await createContribution(
+      {
+        lotId,
+        type,
+        amount,
+        date,
+        description: description || "",
+        receiptNumber: receiptNumber || null,
+        receiptFileId: receiptFileId || null,
+        receiptFileUrl: receiptFileUrl || null,
+        receiptFileName: receiptFileName || null,
+      },
+      receipt.data
+    );
 
     if (!result) {
       logger.error(
@@ -224,9 +265,12 @@ export async function updateContributionAction(
   // See docs/SPEC-TREASURER-ROLE.md, 7 and 8.
   // Receipt data is required once the contribution has a receipt number,
   // and optional (but validated) on contributions registered before.
-  let receiptData: ThirdPartyReceiptInput | undefined;
+  let receiptData: ThirdPartyReceiptData | undefined;
   if (existing.thirdPartyReceiptNumber || hasThirdPartyData(formData)) {
-    const receipt = validateReceipt(formData);
+    const receipt = await validateReceipt(
+      formData,
+      existing.receivingAccountId ?? null
+    );
     if (!receipt.success) {
       return {
         errors: receipt.errors,
@@ -239,7 +283,9 @@ export async function updateContributionAction(
 
   if (
     existing.approvalStatus === "approved" &&
-    (amount !== existing.amount || type !== existing.type || date !== existing.date)
+    (amount !== existing.amount ||
+      type !== existing.type ||
+      date !== existing.date)
   ) {
     return {
       message: translations.errors.cannotEditApprovedField,
@@ -248,17 +294,21 @@ export async function updateContributionAction(
   }
 
   try {
-    const result = await updateContribution(id, {
-      lotId,
-      type,
-      amount,
-      date,
-      description: description || "",
-      receiptNumber: receiptNumber || null,
-      receiptFileId: receiptFileId || null,
-      receiptFileUrl: receiptFileUrl || null,
-      receiptFileName: receiptFileName || null,
-    }, receiptData);
+    const result = await updateContribution(
+      id,
+      {
+        lotId,
+        type,
+        amount,
+        date,
+        description: description || "",
+        receiptNumber: receiptNumber || null,
+        receiptFileId: receiptFileId || null,
+        receiptFileUrl: receiptFileUrl || null,
+        receiptFileName: receiptFileName || null,
+      },
+      receiptData
+    );
 
     if (!result) {
       return {

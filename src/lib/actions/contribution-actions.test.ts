@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 
 const mockCheckAdminAccess = vi.fn();
 vi.mock("./helpers", () => ({
@@ -15,6 +15,21 @@ vi.mock("@/lib/database/contributions", () => ({
   deleteContribution: (...args: unknown[]) => mockDeleteContribution(...args),
   getContributionById: (...args: unknown[]) => mockGetContributionById(...args),
 }));
+
+const mockGetReceivingAccountById = vi.fn();
+vi.mock("@/lib/database/receiving-accounts", () => ({
+  getReceivingAccountById: (...args: unknown[]) =>
+    mockGetReceivingAccountById(...args),
+}));
+
+const ACTIVE_ACCOUNT = {
+  id: "acc-1",
+  bankName: "Bancolombia",
+  accountType: "savings",
+  accountLast4: "4321",
+  holderName: null,
+  active: true,
+};
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -37,8 +52,7 @@ const VALID_RECEIPT_FIELDS: Record<string, string> = {
   payerEmail: "",
   paymentMethod: "transfer",
   paymentReference: "M123",
-  receivingBank: "Bancolombia",
-  accountLast4: "4321",
+  receivingAccountId: "acc-1",
   workLocation: "",
   workDescription: "",
 };
@@ -74,6 +88,10 @@ function makeExistingContribution(overrides: Record<string, unknown> = {}) {
 }
 
 describe("createContributionAction", () => {
+  beforeEach(() => {
+    mockGetReceivingAccountById.mockResolvedValue(ACTIVE_ACCOUNT);
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
   });
@@ -98,6 +116,8 @@ describe("createContributionAction", () => {
         payerDocType: "CC",
         payerDocNumber: "8060571",
         paymentMethod: "transfer",
+        receivingAccountId: "acc-1",
+        receivingBank: "Bancolombia",
         accountLast4: "4321",
         payerEmail: null,
         workLocation: "Cra 145 #68-520, Parcela Jalisco",
@@ -112,16 +132,54 @@ describe("createContributionAction", () => {
       { message: null, errors: {} },
       makeFormData({
         payerDocNumber: "",
-        receivingBank: "",
-        accountLast4: "12",
+        receivingAccountId: "",
       })
     );
 
     expect(result.success).toBe(false);
     expect(result.errors?.payerDocNumber).toBeDefined();
-    expect(result.errors?.receivingBank).toBeDefined();
-    expect(result.errors?.accountLast4).toBeDefined();
+    expect(result.errors?.receivingAccountId).toBeDefined();
     expect(mockCreateContribution).not.toHaveBeenCalled();
+  });
+
+  it("rejects an inactive receiving account on new contributions", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetReceivingAccountById.mockResolvedValue({
+      ...ACTIVE_ACCOUNT,
+      active: false,
+    });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData()
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.receivingAccountId).toEqual([
+      translations.thirdPartyReceipt.errors.receivingAccountInactive,
+    ]);
+    expect(mockCreateContribution).not.toHaveBeenCalled();
+  });
+
+  it("does not need a receiving account for cash", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockCreateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ paymentMethod: "cash" })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockGetReceivingAccountById).not.toHaveBeenCalled();
+    expect(mockCreateContribution).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        receivingAccountId: null,
+        receivingBank: null,
+        accountLast4: null,
+      })
+    );
   });
 
   it("does not cap the amount (that control is manual)", async () => {
@@ -191,8 +249,66 @@ describe("createContributionAction", () => {
 });
 
 describe("updateContributionAction", () => {
+  beforeEach(() => {
+    mockGetReceivingAccountById.mockResolvedValue(ACTIVE_ACCOUNT);
+  });
+
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("keeps a deactivated account the contribution already uses", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetReceivingAccountById.mockResolvedValue({
+      ...ACTIVE_ACCOUNT,
+      active: false,
+    });
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({
+        thirdPartyReceiptNumber: "RT-2026-001",
+        receivingAccountId: "acc-1",
+      })
+    );
+    mockUpdateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ id: "1" })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockUpdateContribution).toHaveBeenCalledWith(
+      1,
+      expect.any(Object),
+      expect.objectContaining({
+        receivingAccountId: "acc-1",
+        receivingBank: "Bancolombia",
+      })
+    );
+  });
+
+  it("rejects switching to a deactivated account", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetReceivingAccountById.mockResolvedValue({
+      ...ACTIVE_ACCOUNT,
+      id: "acc-2",
+      active: false,
+    });
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({
+        thirdPartyReceiptNumber: "RT-2026-001",
+        receivingAccountId: "acc-1",
+      })
+    );
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ id: "1", receivingAccountId: "acc-2" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.receivingAccountId).toBeDefined();
+    expect(mockUpdateContribution).not.toHaveBeenCalled();
   });
 
   it("reports success when the contribution is updated", async () => {

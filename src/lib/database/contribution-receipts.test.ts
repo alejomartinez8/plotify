@@ -20,9 +20,9 @@ import {
   markReceiptSent,
   getContributionsWithReceipts,
 } from "./contributions";
-import type { ThirdPartyReceiptInput } from "@/lib/third-party-receipt";
+import type { ThirdPartyReceiptData } from "@/lib/third-party-receipt";
 
-const receipt: ThirdPartyReceiptInput = {
+const receipt: ThirdPartyReceiptData = {
   payerDocType: "CC",
   payerDocNumber: "8060571",
   payerName: "Ana",
@@ -32,6 +32,7 @@ const receipt: ThirdPartyReceiptInput = {
   payerEmail: null,
   paymentMethod: "transfer",
   paymentReference: null,
+  receivingAccountId: "acc-1",
   receivingBank: "Bancolombia",
   accountLast4: "4321",
   workLocation: "Parcela Jalisco",
