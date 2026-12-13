@@ -1,7 +1,7 @@
 export const DOC_TYPES = ["CC", "NIT", "CE", "PASSPORT"] as const;
 export type DocType = (typeof DOC_TYPES)[number];
 
-export const PAYMENT_METHODS = ["transfer", "deposit"] as const;
+export const PAYMENT_METHODS = ["transfer", "cash"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const RECEIPT_STATUSES = [
@@ -22,7 +22,7 @@ export interface PayerFields {
   payerEmail: string | null;
 }
 
-/** Bank deposit, destination and receipt tracking stored on a contribution. */
+/** Payment method, destination and receipt tracking stored on a contribution. */
 export interface ThirdPartyReceiptFields extends PayerFields {
   paymentMethod: string | null;
   paymentReference: string | null;

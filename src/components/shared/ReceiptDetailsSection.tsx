@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { translations } from "@/lib/translations";
 import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
-import { PAYMENT_METHODS } from "@/types/third-party-receipt.types";
+import {
+  PAYMENT_METHODS,
+  type PaymentMethod,
+} from "@/types/third-party-receipt.types";
 import { Contribution } from "@/types/contributions.types";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -24,12 +28,17 @@ interface ReceiptDetailsSectionProps {
   disabled?: boolean;
 }
 
-/** Bank deposit and authorized destination of a third-party contribution. */
+/** Payment method and authorized destination of a third-party contribution. */
 export default function ReceiptDetailsSection({
   defaults,
   errors,
   disabled = false,
 }: ReceiptDetailsSectionProps) {
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    defaults?.paymentMethod === "cash" ? "cash" : "transfer"
+  );
+  const isTransfer = paymentMethod === "transfer";
+
   return (
     <>
       <fieldset className="space-y-4 border-t pt-4">
@@ -39,7 +48,10 @@ export default function ReceiptDetailsSection({
             <Label htmlFor="paymentMethod">{t.paymentMethod}</Label>
             <Select
               name="paymentMethod"
-              defaultValue={defaults?.paymentMethod || "transfer"}
+              value={paymentMethod}
+              onValueChange={(value) =>
+                setPaymentMethod(value as PaymentMethod)
+              }
               required
               disabled={disabled}
             >
@@ -67,32 +79,36 @@ export default function ReceiptDetailsSection({
             />
             <FieldError messages={errors?.paymentReference} />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="receivingBank">{t.receivingBank}</Label>
-            <Input
-              name="receivingBank"
-              id="receivingBank"
-              defaultValue={defaults?.receivingBank || ""}
-              required
-              disabled={disabled}
-              maxLength={100}
-            />
-            <FieldError messages={errors?.receivingBank} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="accountLast4">{t.accountLast4}</Label>
-            <Input
-              name="accountLast4"
-              id="accountLast4"
-              defaultValue={defaults?.accountLast4 || ""}
-              required
-              disabled={disabled}
-              inputMode="numeric"
-              pattern="\d{4}"
-              maxLength={4}
-            />
-            <FieldError messages={errors?.accountLast4} />
-          </div>
+          {isTransfer && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="receivingBank">{t.receivingBank}</Label>
+                <Input
+                  name="receivingBank"
+                  id="receivingBank"
+                  defaultValue={defaults?.receivingBank || ""}
+                  required
+                  disabled={disabled}
+                  maxLength={100}
+                />
+                <FieldError messages={errors?.receivingBank} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountLast4">{t.accountLast4}</Label>
+                <Input
+                  name="accountLast4"
+                  id="accountLast4"
+                  defaultValue={defaults?.accountLast4 || ""}
+                  required
+                  disabled={disabled}
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                  maxLength={4}
+                />
+                <FieldError messages={errors?.accountLast4} />
+              </div>
+            </>
+          )}
         </div>
       </fieldset>
 
