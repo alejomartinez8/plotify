@@ -11,7 +11,7 @@ import { formatDateForStorage, parseLocalDate } from "@/lib/utils";
 import {
   formatReceiptNumber,
   pickPayerFields,
-  ThirdPartyReceiptInput,
+  ThirdPartyReceiptData,
 } from "@/lib/third-party-receipt";
 
 export function toContribution(contribution: PrismaContribution): Contribution {
@@ -53,7 +53,7 @@ async function saveReceiptData(
   tx: Prisma.TransactionClient,
   contributionId: number,
   lotId: string,
-  receipt: ThirdPartyReceiptInput,
+  receipt: ThirdPartyReceiptData,
   receiptNumber: string | null
 ): Promise<PrismaContribution> {
   await tx.lot.update({
@@ -144,7 +144,7 @@ export async function createContribution(
     receiptFileUrl?: string | null;
     receiptFileName?: string | null;
   },
-  receipt?: ThirdPartyReceiptInput
+  receipt?: ThirdPartyReceiptData
 ): Promise<Contribution | null> {
   try {
     const date = parseLocalDate(data.date);
@@ -202,7 +202,7 @@ export async function updateContribution(
     receiptFileUrl?: string | null;
     receiptFileName?: string | null;
   },
-  receipt?: ThirdPartyReceiptInput
+  receipt?: ThirdPartyReceiptData
 ): Promise<Contribution | null> {
   try {
     const updateData: Record<string, unknown> = { ...data };

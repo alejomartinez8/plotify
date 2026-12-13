@@ -1,0 +1,184 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { translations } from "@/lib/translations";
+import { ReceivingAccount } from "@/types/receiving-accounts.types";
+import {
+  createReceivingAccountAction,
+  deleteReceivingAccountAction,
+  ReceivingAccountState,
+  setReceivingAccountActiveAction,
+} from "@/lib/actions/receiving-account-actions";
+import { Button } from "@/components/ui/Button";
+import ConfirmationModal from "@/components/modals/ConfirmationModal";
+import ReceivingAccountModal from "@/components/modals/ReceivingAccountModal";
+import ReceivingAccountFields from "@/components/admin/ReceivingAccountFields";
+import { cn } from "@/lib/utils";
+
+const t = translations.receivingAccounts;
+
+interface ReceivingAccountManagementProps {
+  accounts: ReceivingAccount[];
+}
+
+export default function ReceivingAccountManagement({
+  accounts,
+}: ReceivingAccountManagementProps) {
+  const initialState: ReceivingAccountState = { message: null, errors: {} };
+  const [state, formAction, isPending] = useActionState(
+    createReceivingAccountAction,
+    initialState
+  );
+  const formRef = useRef<HTMLFormElement>(null);
+  const [editing, setEditing] = useState<ReceivingAccount | null>(null);
+  const [deleting, setDeleting] = useState<ReceivingAccount | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [listMessage, setListMessage] = useState<ReceivingAccountState | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (state.success) formRef.current?.reset();
+  }, [state]);
+
+  const handleToggle = async (account: ReceivingAccount) => {
+    setListMessage(
+      await setReceivingAccountActiveAction(account.id, !account.active)
+    );
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleting) return;
+    setIsDeleting(true);
+    try {
+      setListMessage(await deleteReceivingAccountAction(deleting.id));
+    } finally {
+      setIsDeleting(false);
+      setDeleting(null);
+    }
+  };
+
+  const feedback = listMessage ?? state;
+
+  return (
+    <div className="space-y-6">
+      <form
+        ref={formRef}
+        action={formAction}
+        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+      >
+        <input type="hidden" name="active" value="on" />
+        <ReceivingAccountFields
+          idPrefix="new-account"
+          errors={state.errors}
+          disabled={isPending}
+        />
+        <Button type="submit" className="h-9" disabled={isPending}>
+          <Plus className="h-4 w-4" />
+          {t.add}
+        </Button>
+      </form>
+
+      {feedback.message && (
+        <div
+          className={cn(
+            "text-sm",
+            feedback.success ? "text-emerald-600" : "text-destructive"
+          )}
+        >
+          {feedback.message}
+        </div>
+      )}
+
+      <div className="divide-y rounded-md border">
+        {accounts.length === 0 ? (
+          <div className="text-muted-foreground p-4 text-center text-sm">
+            {t.emptyState}
+          </div>
+        ) : (
+          accounts.map((account) => (
+            <div
+              key={account.id}
+              className="flex items-center justify-between p-3"
+            >
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{account.bankName}</span>
+                  <span className="text-muted-foreground text-sm">
+                    {t.accountTypes[account.accountType]} ****
+                    {account.accountLast4}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-xs",
+                      account.active
+                        ? "bg-emerald-100 text-emerald-700"
+                        : "bg-gray-100 text-gray-600"
+                    )}
+                  >
+                    {account.active ? t.active : t.inactive}
+                  </span>
+                </div>
+                {account.holderName && (
+                  <div className="text-muted-foreground text-sm">
+                    {account.holderName}
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleToggle(account)}
+                  className="hover:bg-muted h-8 w-8 p-0"
+                  title={account.active ? t.deactivate : t.activate}
+                  aria-label={account.active ? t.deactivate : t.activate}
+                >
+                  <Power className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setEditing(account)}
+                  className="hover:bg-muted h-8 w-8 p-0"
+                  title={translations.actions.edit}
+                  aria-label={translations.actions.edit}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDeleting(account)}
+                  className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
+                  title={translations.actions.delete}
+                  aria-label={translations.actions.delete}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {editing && (
+        <ReceivingAccountModal
+          account={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      <ConfirmationModal
+        isOpen={!!deleting}
+        title={translations.confirmations.deleteTitle}
+        message={t.deleteConfirm}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setDeleting(null)}
+        variant="danger"
+        isLoading={isDeleting}
+      />
+    </div>
+  );
+}

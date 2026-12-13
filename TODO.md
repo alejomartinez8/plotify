@@ -183,6 +183,7 @@
 #### 📋 Follow-ups
 
 - ✅ Add receipt actions (share / upload signed) to the lot detail view _(2026-12-13)_
+- ✅ Receiving accounts table (bank, type, last 4 digits, holder, active flag) managed in Admin → "Cuentas receptoras"; transfers pick an active account and the receipt keeps a snapshot of bank and last 4 digits. Migration backfills accounts from existing contributions _(2026-12-13)_
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 
 ### ✅ Bug Fixes

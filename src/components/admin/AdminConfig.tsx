@@ -2,7 +2,13 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
-import { FileDown, FileUp, Info, Users as UsersIcon } from "lucide-react";
+import {
+  FileDown,
+  FileUp,
+  Info,
+  Landmark,
+  Users as UsersIcon,
+} from "lucide-react";
 import { ExportButton } from "@/components/shared/ExportButton";
 import { ImportButton } from "@/components/shared/ImportButton";
 import {
@@ -18,16 +24,20 @@ import {
 } from "@/lib/actions/import-actions";
 import { translations } from "@/lib/translations";
 import UserManagement from "@/components/admin/UserManagement";
+import ReceivingAccountManagement from "@/components/admin/ReceivingAccountManagement";
 import { User } from "@/types/users.types";
+import { ReceivingAccount } from "@/types/receiving-accounts.types";
 
 interface AdminConfigProps {
   users: User[];
   currentUserEmail: string | null;
+  receivingAccounts: ReceivingAccount[];
 }
 
 export default function AdminConfig({
   users,
   currentUserEmail,
+  receivingAccounts,
 }: AdminConfigProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -39,7 +49,7 @@ export default function AdminConfig({
 
       {/* Admin Tabs */}
       <Tabs defaultValue="backup" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-5">
           <TabsTrigger value="backup" className="flex items-center gap-2">
             <FileDown className="h-4 w-4" />
             {translations.admin.backupTab}
@@ -51,6 +61,10 @@ export default function AdminConfig({
           <TabsTrigger value="users" className="flex items-center gap-2">
             <UsersIcon className="h-4 w-4" />
             {translations.admin.usersTab}
+          </TabsTrigger>
+          <TabsTrigger value="accounts" className="flex items-center gap-2">
+            <Landmark className="h-4 w-4" />
+            {translations.receivingAccounts.tab}
           </TabsTrigger>
           <TabsTrigger value="system" className="flex items-center gap-2">
             <Info className="h-4 w-4" />
@@ -267,6 +281,24 @@ export default function AdminConfig({
                 users={users}
                 currentUserEmail={currentUserEmail}
               />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Receiving Accounts Tab */}
+        <TabsContent value="accounts">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Landmark className="h-5 w-5" />
+                {translations.receivingAccounts.title}
+              </CardTitle>
+              <p className="text-sm text-gray-600">
+                {translations.receivingAccounts.description}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ReceivingAccountManagement accounts={receivingAccounts} />
             </CardContent>
           </Card>
         </TabsContent>

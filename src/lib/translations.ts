@@ -548,6 +548,36 @@ export const translations = {
   ],
 
   // Third-party funds receipt (DIAN evidence, exógena format 1647)
+  receivingAccounts: {
+    tab: "Cuentas receptoras",
+    title: "Cuentas receptoras",
+    description:
+      "Cuentas bancarias donde se reciben los aportes de terceros. Solo las activas aparecen al registrar un ingreso.",
+    emptyState: "No hay cuentas receptoras registradas",
+    bankName: "Banco",
+    accountType: "Tipo de cuenta",
+    accountLast4: "Últimos 4 dígitos",
+    holderName: "Titular",
+    active: "Activa",
+    inactive: "Inactiva",
+    accountTypes: {
+      savings: "Ahorros",
+      checking: "Corriente",
+    },
+    add: "Agregar cuenta",
+    editTitle: "Editar cuenta receptora",
+    activate: "Activar",
+    deactivate: "Desactivar",
+    deleteConfirm:
+      "¿Eliminar esta cuenta receptora? Solo se puede eliminar si ningún ingreso la usa.",
+    errors: {
+      bankNameRequired: "El banco es obligatorio",
+      accountTypeRequired: "Seleccione el tipo de cuenta",
+      accountLast4Invalid: "Ingrese exactamente 4 dígitos",
+      inUse:
+        "La cuenta tiene ingresos asociados; desactívela en lugar de eliminarla",
+    },
+  },
   thirdPartyReceipt: {
     navTitle: "Recibos DIAN",
     pageTitle: "Recibos de dineros de terceros",
@@ -573,6 +603,10 @@ export const translations = {
     paymentReference: "Referencia",
     receivingBank: "Banco receptor",
     accountLast4: "Últimos 4 dígitos de la cuenta",
+    receivingAccount: "Cuenta receptora",
+    selectReceivingAccount: "Seleccione la cuenta",
+    noActiveAccounts:
+      "No hay cuentas receptoras activas. Créelas en Administración → Cuentas receptoras.",
     workLocation: "Lugar de la obra",
     workDescription: "Trabajos de mantenimiento",
     receiptNumber: "N.º recibo",
@@ -623,6 +657,10 @@ export const translations = {
       paymentMethodRequired: "Seleccione el medio de pago",
       receivingBankRequired:
         "El banco receptor es obligatorio para transferencias",
+      receivingAccountRequired:
+        "Seleccione la cuenta receptora para transferencias",
+      receivingAccountInactive:
+        "La cuenta receptora seleccionada no existe o está inactiva",
       accountLast4Invalid: "Ingrese exactamente 4 dígitos",
       receiptNotFound: "El aporte no tiene recibo de terceros",
       fileRequired: "Seleccione un archivo",

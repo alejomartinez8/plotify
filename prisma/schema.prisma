@@ -58,6 +58,8 @@ model Contribution {
   payerEmail              String?
   paymentMethod           String?
   paymentReference        String?
+  // Bank and last 4 digits are copied from the receiving account
+  receivingAccountId      String?
   receivingBank           String?
   accountLast4            String?
   workLocation            String?
@@ -69,9 +71,11 @@ model Contribution {
   signedReceiptFileName   String?
   signedReceiptAt         DateTime?
 
-  lot Lot @relation(fields: [lotId], references: [id])
+  lot              Lot               @relation(fields: [lotId], references: [id])
+  receivingAccount ReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: SetNull)
 
   @@index([thirdPartyReceiptStatus])
+  @@index([receivingAccountId])
   @@map("contributions")
 }
 
@@ -157,4 +161,20 @@ model ReceiptSequence {
   lastNumber Int @default(0)
 
   @@map("receipt_sequences")
+}
+
+// Bank accounts where third-party contributions are received
+model ReceivingAccount {
+  id           String   @id @default(cuid())
+  bankName     String
+  accountType  String
+  accountLast4 String
+  holderName   String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  contributions Contribution[]
+
+  @@map("receiving_accounts")
 }
