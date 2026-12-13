@@ -216,7 +216,7 @@ export async function createReceivingAccountAction(
     return databaseError(error, "createReceivingAccountAction");
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/accounts");
   timer.end();
   return { success: true, message: `${translations.messages.created}.` };
 }
@@ -250,7 +250,7 @@ export async function updateReceivingAccountAction(
     return databaseError(error, "updateReceivingAccountAction");
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/accounts");
   timer.end();
   return { success: true, message: `${translations.messages.updated}.` };
 }
@@ -273,7 +273,7 @@ export async function setReceivingAccountActiveAction(
     return databaseError(error, "setReceivingAccountActiveAction");
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/accounts");
   timer.end();
   return { success: true, message: `${translations.messages.updated}.` };
 }
@@ -299,7 +299,7 @@ export async function deleteReceivingAccountAction(
     return databaseError(error, "deleteReceivingAccountAction");
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/accounts");
   timer.end();
   return { success: true, message: `${translations.messages.deleted}.` };
 }

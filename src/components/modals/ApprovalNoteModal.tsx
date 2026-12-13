@@ -125,9 +125,7 @@ export default function ApprovalNoteModal({
             disabled={isLoading}
             className={config.confirmClass}
           >
-            {isLoading
-              ? translations.status.processing
-              : config.confirmLabel}
+            {isLoading ? translations.status.processing : config.confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -351,7 +351,9 @@ export default function IncomeReceiptTable({
                         )}
                       </TableCell>
                       <TableCell className="px-6 py-4">
-                        <ApprovalStatusBadge status={contribution.approvalStatus} />
+                        <ApprovalStatusBadge
+                          status={contribution.approvalStatus}
+                        />
                       </TableCell>
                       {showActionsColumn && (
                         <TableCell className="px-6 py-4">

@@ -31,8 +31,20 @@ function makeBalance(overrides: Partial<SimpleLotBalance>): SimpleLotBalance {
 }
 
 const balances = [
-  makeBalance({ lotId: "a", lotNumber: "10", owner: "TEN", status: "overdue", outstandingBalance: 180000 }),
-  makeBalance({ lotId: "b", lotNumber: "2", owner: "TWO", status: "overdue", outstandingBalance: 60000 }),
+  makeBalance({
+    lotId: "a",
+    lotNumber: "10",
+    owner: "TEN",
+    status: "overdue",
+    outstandingBalance: 180000,
+  }),
+  makeBalance({
+    lotId: "b",
+    lotNumber: "2",
+    owner: "TWO",
+    status: "overdue",
+    outstandingBalance: 60000,
+  }),
   makeBalance({ lotId: "c", lotNumber: "5", owner: "FIVE", status: "current" }),
 ];
 
@@ -75,7 +87,11 @@ describe("generateWhatsAppReport", () => {
     );
     const lines = report.split("\n");
 
-    expect(lines[0]).toMatch(new RegExp(`^${t.reportTitle.replace(/\*/g, "\\*")} — \\d{2}/\\d{2}/\\d{4}$`));
+    expect(lines[0]).toMatch(
+      new RegExp(
+        `^${t.reportTitle.replace(/\*/g, "\\*")} — \\d{2}/\\d{2}/\\d{4}$`
+      )
+    );
     expect(report).toContain(t.reportDebtorsList);
     expect(report).toContain(t.reportDebtorsMotivation);
     expect(lines.filter((l) => l.startsWith("🔴 "))).toHaveLength(0);
@@ -113,18 +129,24 @@ describe("WhatsAppReportButton", () => {
   }
 
   it("renders the copy label initially", () => {
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />);
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />
+    );
 
     expect(screen.getByRole("button")).toHaveTextContent(t.copyReport);
   });
 
   it("copies the generated report and shows the copied state", async () => {
     writeText.mockResolvedValue(undefined);
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={1000} />);
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={1000} />
+    );
 
     await clickButton();
 
-    expect(writeText).toHaveBeenCalledWith(generateWhatsAppReport(balances, 1000));
+    expect(writeText).toHaveBeenCalledWith(
+      generateWhatsAppReport(balances, 1000)
+    );
     const button = screen.getByRole("button");
     expect(button).toHaveTextContent(t.copied);
     expect(button).toHaveClass("border-green-500");
@@ -132,7 +154,9 @@ describe("WhatsAppReportButton", () => {
 
   it("shows the error state when the clipboard write fails", async () => {
     writeText.mockRejectedValue(new Error("denied"));
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />);
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />
+    );
 
     await clickButton();
 
@@ -143,7 +167,9 @@ describe("WhatsAppReportButton", () => {
 
   it("resets to the idle label after 2 seconds", async () => {
     writeText.mockResolvedValue(undefined);
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />);
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />
+    );
 
     await clickButton();
     expect(screen.getByRole("button")).toHaveTextContent(t.copied);
@@ -156,7 +182,9 @@ describe("WhatsAppReportButton", () => {
 
   it("restarts the reset timer on repeated clicks", async () => {
     writeText.mockResolvedValue(undefined);
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />);
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />
+    );
 
     await clickButton();
     act(() => {
@@ -175,8 +203,12 @@ describe("WhatsAppReportButton", () => {
   });
 
   it("restarts the reset timer when a failed copy follows a successful one", async () => {
-    writeText.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("denied"));
-    render(<WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />);
+    writeText
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("denied"));
+    render(
+      <WhatsAppReportButton lotBalances={balances} consolidatedBalance={0} />
+    );
 
     await clickButton();
     act(() => {

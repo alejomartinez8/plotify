@@ -348,7 +348,9 @@ export default function ContributionModal({
           </div>
 
           <PayerFieldsSection
-            key={payerDefaults === contribution ? "contribution" : selectedLotId}
+            key={
+              payerDefaults === contribution ? "contribution" : selectedLotId
+            }
             defaults={payerDefaults}
             errors={state.errors}
             disabled={isLoading}
@@ -380,11 +382,7 @@ export default function ContributionModal({
           >
             {translations.actions.cancel}
           </Button>
-          <Button
-            type="submit"
-            form="contribution-form"
-            disabled={isLoading}
-          >
+          <Button type="submit" form="contribution-form" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="animate-spin" />
