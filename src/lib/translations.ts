@@ -659,7 +659,7 @@ export const translations = {
       payerSignatureCaption: "Nombre e identificación indicados arriba",
       // Fixed legal text, identical to the signed template
       constancyParagraph1:
-        "Yo, SERGIO ALEJANDRO QUINTERO TOBON, identificado con C.C. 8.060.571, dejo constancia de que recibí en mi cuenta bancaria personal el valor indicado, entregado por el aportante para administrar por cuenta de terceros y destinar exclusivamente a las obras descritas en este recibo.",
+        "Yo, SERGIO ALEJANDRO QUINTERO TOBON, identificado con C.C. 8.060.571, dejo constancia de que recibí el valor indicado, en efectivo o en mi cuenta bancaria personal según el medio de pago señalado, entregado por el aportante para administrar por cuenta de terceros y destinar exclusivamente a las obras descritas en este recibo.",
       constancyParagraph2:
         "Estos recursos pertenecen a terceros. No corresponden a honorarios ni a un pago por mis servicios. Me comprometo a conservar los comprobantes, rendir cuentas de los gastos y dar al saldo restante el destino que los aportantes autoricen por escrito.",
     },
