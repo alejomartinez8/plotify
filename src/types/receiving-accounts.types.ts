@@ -12,3 +12,9 @@ export interface ReceivingAccount {
 }
 
 export type ReceivingAccountInput = Omit<ReceivingAccount, "id">;
+
+/** Account with the totals of the contributions received in it. */
+export interface ReceivingAccountWithTotals extends ReceivingAccount {
+  totalReceived: number;
+  contributionsCount: number;
+}

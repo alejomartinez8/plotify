@@ -4,6 +4,7 @@ import {
   AccountType,
   ReceivingAccount,
   ReceivingAccountInput,
+  ReceivingAccountWithTotals,
 } from "@/types/receiving-accounts.types";
 
 function toReceivingAccount(account: PrismaReceivingAccount): ReceivingAccount {
@@ -23,6 +24,33 @@ export async function getReceivingAccounts(): Promise<ReceivingAccount[]> {
     orderBy: [{ active: "desc" }, { bankName: "asc" }],
   });
   return accounts.map(toReceivingAccount);
+}
+
+/**
+ * Accounts with how much was received in each one (sum and count of the
+ * contributions linked to it).
+ */
+export async function getReceivingAccountsWithTotals(): Promise<
+  ReceivingAccountWithTotals[]
+> {
+  const [accounts, totals] = await Promise.all([
+    getReceivingAccounts(),
+    prisma.contribution.groupBy({
+      by: ["receivingAccountId"],
+      where: { receivingAccountId: { not: null } },
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+  ]);
+  const byAccount = new Map(totals.map((row) => [row.receivingAccountId, row]));
+  return accounts.map((account) => {
+    const row = byAccount.get(account.id);
+    return {
+      ...account,
+      totalReceived: row?._sum.amount ?? 0,
+      contributionsCount: row?._count._all ?? 0,
+    };
+  });
 }
 
 export async function getReceivingAccountById(

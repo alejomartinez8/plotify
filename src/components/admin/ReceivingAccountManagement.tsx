@@ -3,7 +3,10 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { translations } from "@/lib/translations";
-import { ReceivingAccount } from "@/types/receiving-accounts.types";
+import {
+  ReceivingAccount,
+  ReceivingAccountWithTotals,
+} from "@/types/receiving-accounts.types";
 import {
   createReceivingAccountAction,
   deleteReceivingAccountAction,
@@ -14,12 +17,12 @@ import { Button } from "@/components/ui/Button";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import ReceivingAccountModal from "@/components/modals/ReceivingAccountModal";
 import ReceivingAccountFields from "@/components/admin/ReceivingAccountFields";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 const t = translations.receivingAccounts;
 
 interface ReceivingAccountManagementProps {
-  accounts: ReceivingAccount[];
+  accounts: ReceivingAccountWithTotals[];
 }
 
 export default function ReceivingAccountManagement({
@@ -91,6 +94,17 @@ export default function ReceivingAccountManagement({
         </div>
       )}
 
+      {accounts.length > 0 && (
+        <div className="flex justify-between rounded-md border bg-gray-50 p-3 text-sm">
+          <span>{t.grandTotal}</span>
+          <span className="font-semibold">
+            {formatCurrency(
+              accounts.reduce((sum, account) => sum + account.totalReceived, 0)
+            )}
+          </span>
+        </div>
+      )}
+
       <div className="divide-y rounded-md border">
         {accounts.length === 0 ? (
           <div className="text-muted-foreground p-4 text-center text-sm">
@@ -125,6 +139,15 @@ export default function ReceivingAccountManagement({
                     {account.holderName}
                   </div>
                 )}
+              </div>
+              <div className="mr-4 ml-auto text-right">
+                <div className="font-semibold">
+                  {formatCurrency(account.totalReceived)}
+                </div>
+                <div className="text-muted-foreground text-xs">
+                  {t.totalReceived} · {account.contributionsCount}{" "}
+                  {t.contributionsLabel}
+                </div>
               </div>
               <div className="flex items-center gap-1">
                 <Button

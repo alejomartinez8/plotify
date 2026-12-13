@@ -26,12 +26,12 @@ import { translations } from "@/lib/translations";
 import UserManagement from "@/components/admin/UserManagement";
 import ReceivingAccountManagement from "@/components/admin/ReceivingAccountManagement";
 import { User } from "@/types/users.types";
-import { ReceivingAccount } from "@/types/receiving-accounts.types";
+import { ReceivingAccountWithTotals } from "@/types/receiving-accounts.types";
 
 interface AdminConfigProps {
   users: User[];
   currentUserEmail: string | null;
-  receivingAccounts: ReceivingAccount[];
+  receivingAccounts: ReceivingAccountWithTotals[];
 }
 
 export default function AdminConfig({
