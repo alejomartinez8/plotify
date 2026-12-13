@@ -16,8 +16,10 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { FieldError } from "@/components/shared/PayerFieldsSection";
+import { DOC_TYPES } from "@/types/third-party-receipt.types";
 
 const t = translations.receivingAccounts;
+const docTypes = translations.thirdPartyReceipt.docTypes;
 
 interface ReceivingAccountFieldsProps {
   idPrefix: string;
@@ -109,6 +111,7 @@ export default function ReceivingAccountFields({
           id={`${idPrefix}-breBKey`}
           defaultValue={account?.breBKey ?? ""}
           maxLength={100}
+          placeholder={t.breBKeyPlaceholder}
           disabled={disabled}
         />
         <FieldError messages={errors?.breBKey} />
@@ -119,10 +122,49 @@ export default function ReceivingAccountFields({
           name="holderName"
           id={`${idPrefix}-holderName`}
           defaultValue={account?.holderName ?? ""}
+          required
           maxLength={200}
           disabled={disabled}
         />
         <FieldError messages={errors?.holderName} />
+      </div>
+      <div className="space-y-2 sm:w-32">
+        <Label htmlFor={`${idPrefix}-holderDocType`}>{t.holderDocType}</Label>
+        <Select
+          name="holderDocType"
+          defaultValue={account?.holderDocType ?? "CC"}
+          required
+          disabled={disabled}
+        >
+          <SelectTrigger
+            id={`${idPrefix}-holderDocType`}
+            className="h-9 w-full"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {DOC_TYPES.map((type) => (
+              <SelectItem key={type} value={type}>
+                {docTypes[type]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldError messages={errors?.holderDocType} />
+      </div>
+      <div className="space-y-2 sm:w-40">
+        <Label htmlFor={`${idPrefix}-holderDocNumber`}>
+          {t.holderDocNumber}
+        </Label>
+        <Input
+          name="holderDocNumber"
+          id={`${idPrefix}-holderDocNumber`}
+          defaultValue={account?.holderDocNumber ?? ""}
+          required
+          maxLength={20}
+          disabled={disabled}
+        />
+        <FieldError messages={errors?.holderDocNumber} />
       </div>
     </>
   );

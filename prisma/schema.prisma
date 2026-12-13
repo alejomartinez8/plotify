@@ -49,28 +49,34 @@ model Contribution {
   // Third-party funds receipt (DIAN evidence, exógena format 1647).
   // Payer data is a snapshot taken when the contribution is saved, so an
   // issued receipt does not change if the lot's payer data is edited later.
-  payerDocType            String?
-  payerDocNumber          String?
-  payerName               String?
-  payerAddress            String?
-  payerMunicipality       String?
-  payerPhone              String?
-  payerEmail              String?
-  paymentMethod           String?
-  paymentReference        String?
+  payerDocType             String?
+  payerDocNumber           String?
+  payerName                String?
+  payerAddress             String?
+  payerMunicipality        String?
+  payerPhone               String?
+  payerEmail               String?
+  paymentMethod            String?
+  paymentReference         String?
+  // Transfers only: "bank_transfer" (regular) or "bre_b" (instant, by key)
+  transferChannel          String?
   // Bank and last 4 digits are copied from the receiving account
-  receivingAccountId      String?
-  receivingBank           String?
-  accountLast4            String?
-  receivingBreBKey        String?
-  workLocation            String?
-  workDescription         String?
-  thirdPartyReceiptNumber String?   @unique
-  thirdPartyReceiptStatus String?
-  signedReceiptFileId     String?
-  signedReceiptFileUrl    String?
-  signedReceiptFileName   String?
-  signedReceiptAt         DateTime?
+  receivingAccountId       String?
+  receivingBank            String?
+  accountLast4             String?
+  receivingBreBKey         String?
+  // Holder of the receiving account at the time of the receipt (signs it)
+  receivingHolderName      String?
+  receivingHolderDocType   String?
+  receivingHolderDocNumber String?
+  workLocation             String?
+  workDescription          String?
+  thirdPartyReceiptNumber  String?   @unique
+  thirdPartyReceiptStatus  String?
+  signedReceiptFileId      String?
+  signedReceiptFileUrl     String?
+  signedReceiptFileName    String?
+  signedReceiptAt          DateTime?
 
   lot              Lot               @relation(fields: [lotId], references: [id])
   receivingAccount ReceivingAccount? @relation(fields: [receivingAccountId], references: [id], onDelete: SetNull)
@@ -166,17 +172,20 @@ model ReceiptSequence {
 
 // Bank accounts where third-party contributions are received
 model ReceivingAccount {
-  id           String   @id @default(cuid())
-  bankName     String
-  accountType  String
-  accountLast4 String?
+  id              String   @id @default(cuid())
+  bankName        String
+  accountType     String
+  accountLast4    String?
   // Bre-B key (public): phone, email, document, alphanumeric or merchant code
-  breBKeyType  String?
-  breBKey      String?
-  holderName   String?
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  breBKeyType     String?
+  breBKey         String?
+  // Account holder: receives the funds and signs the third-party receipt
+  holderName      String?
+  holderDocType   String?
+  holderDocNumber String?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   contributions Contribution[]
 

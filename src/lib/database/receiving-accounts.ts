@@ -17,6 +17,8 @@ function toReceivingAccount(account: PrismaReceivingAccount): ReceivingAccount {
     breBKeyType: account.breBKeyType as BreBKeyType | null,
     breBKey: account.breBKey,
     holderName: account.holderName,
+    holderDocType: account.holderDocType,
+    holderDocNumber: account.holderDocNumber,
     active: account.active,
   };
 }
@@ -40,7 +42,11 @@ export async function getReceivingAccountsWithTotals(): Promise<
     getReceivingAccounts(),
     prisma.contribution.groupBy({
       by: ["receivingAccountId"],
-      where: { receivingAccountId: { not: null } },
+      // Cash is handed to the holder, it does not enter the account
+      where: {
+        receivingAccountId: { not: null },
+        OR: [{ paymentMethod: null }, { paymentMethod: { not: "cash" } }],
+      },
       _sum: { amount: true },
       _count: { _all: true },
     }),

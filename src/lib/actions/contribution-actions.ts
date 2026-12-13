@@ -51,7 +51,8 @@ type ReceiptValidation =
 /**
  * Validates the receipt fields and resolves the receiving account. Only
  * active accounts can be picked, except the one the contribution already
- * uses. Bank and last digits are copied from the account as a snapshot.
+ * uses. Bank, last digits or Bre-B key (by transfer channel) and the
+ * holder are copied from the account as a snapshot.
  */
 async function validateReceipt(
   formData: FormData,
@@ -64,20 +65,10 @@ async function validateReceipt(
     return { success: false, errors: result.error.flatten().fieldErrors };
   }
 
-  const { receivingAccountId } = result.data;
-  if (!receivingAccountId) {
-    return {
-      success: true,
-      data: {
-        ...result.data,
-        receivingBank: null,
-        accountLast4: null,
-        receivingBreBKey: null,
-      },
-    };
-  }
-
-  const account = await getReceivingAccountById(receivingAccountId);
+  const { receivingAccountId, paymentMethod, transferChannel } = result.data;
+  const account = receivingAccountId
+    ? await getReceivingAccountById(receivingAccountId)
+    : null;
   if (!account || (!account.active && account.id !== currentAccountId)) {
     return {
       success: false,
@@ -89,13 +80,41 @@ async function validateReceipt(
     };
   }
 
+  // The chosen channel must match what the account has registered
+  if (transferChannel === "bre_b" && !account.breBKey) {
+    return {
+      success: false,
+      errors: {
+        transferChannel: [
+          translations.thirdPartyReceipt.errors.accountWithoutBreBKey,
+        ],
+      },
+    };
+  }
+  if (transferChannel === "bank_transfer" && !account.accountLast4) {
+    return {
+      success: false,
+      errors: {
+        transferChannel: [
+          translations.thirdPartyReceipt.errors.accountWithoutNumber,
+        ],
+      },
+    };
+  }
+
+  const isTransfer = paymentMethod === "transfer";
   return {
     success: true,
     data: {
       ...result.data,
-      receivingBank: account.bankName,
-      accountLast4: account.accountLast4,
-      receivingBreBKey: account.breBKey,
+      // Cash does not enter the account: only the holder is printed
+      receivingBank: isTransfer ? account.bankName : null,
+      accountLast4:
+        transferChannel === "bank_transfer" ? account.accountLast4 : null,
+      receivingBreBKey: transferChannel === "bre_b" ? account.breBKey : null,
+      receivingHolderName: account.holderName,
+      receivingHolderDocType: account.holderDocType,
+      receivingHolderDocNumber: account.holderDocNumber,
     },
   };
 }

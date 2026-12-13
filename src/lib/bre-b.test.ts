@@ -12,6 +12,15 @@ describe("Bre-B keys", () => {
     expect(normalizeBreBKey("document", "8.060.571")).toBe("8060571");
   });
 
+  it("adds the missing @ to alphanumeric keys", () => {
+    expect(normalizeBreBKey("alphanumeric", "parcelajalisco")).toBe(
+      "@parcelajalisco"
+    );
+    expect(normalizeBreBKey("alphanumeric", "@parcelajalisco")).toBe(
+      "@parcelajalisco"
+    );
+  });
+
   it("validates each key type", () => {
     expect(isValidBreBKey("phone", "3001234567")).toBe(true);
     expect(isValidBreBKey("phone", "6041234567")).toBe(false);

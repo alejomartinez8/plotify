@@ -560,6 +560,7 @@ export const translations = {
     breBKeyType: "Tipo de llave Bre-B",
     breBKey: "Llave Bre-B",
     noBreBKey: "Sin llave",
+    breBKeyPlaceholder: "@llave, celular, correo o documento",
     breBKeyTypes: {
       phone: "Celular",
       email: "Correo",
@@ -568,6 +569,8 @@ export const translations = {
       merchant: "Código de comercio",
     },
     holderName: "Titular",
+    holderDocType: "Tipo de documento del titular",
+    holderDocNumber: "Documento del titular",
     active: "Activa",
     inactive: "Inactiva",
     accountTypes: {
@@ -585,6 +588,10 @@ export const translations = {
       "¿Eliminar esta cuenta receptora? Solo se puede eliminar si ningún ingreso la usa.",
     errors: {
       bankNameRequired: "El banco es obligatorio",
+      holderNameRequired: "El nombre del titular es obligatorio",
+      holderDocTypeRequired: "Seleccione el tipo de documento del titular",
+      holderDocNumberInvalid:
+        "Número de documento del titular no válido para el tipo seleccionado",
       accountTypeRequired: "Seleccione el tipo de cuenta",
       accountLast4Invalid: "Ingrese exactamente 4 dígitos",
       last4OrKeyRequired:
@@ -621,7 +628,9 @@ export const translations = {
     receivingBank: "Banco receptor",
     accountLast4: "Últimos 4 dígitos de la cuenta",
     receivingAccount: "Cuenta receptora",
+    cashReceiver: "Recibido por (titular)",
     selectReceivingAccount: "Seleccione la cuenta",
+    transferChannel: "Tipo de transferencia",
     noActiveAccounts:
       "No hay cuentas receptoras activas. Créelas en Administración → Cuentas receptoras.",
     workLocation: "Lugar de la obra",
@@ -639,6 +648,10 @@ export const translations = {
     paymentMethods: {
       transfer: "Transferencia",
       cash: "Efectivo",
+    },
+    transferChannels: {
+      bank_transfer: "Transferencia bancaria",
+      bre_b: "Bre-B (llave)",
     },
     statuses: {
       registered: "Registrado",
@@ -675,7 +688,13 @@ export const translations = {
       receivingBankRequired:
         "El banco receptor es obligatorio para transferencias",
       receivingAccountRequired:
-        "Seleccione la cuenta receptora para transferencias",
+        "Seleccione la cuenta receptora o el titular que recibe",
+      transferChannelRequired:
+        "Seleccione si fue transferencia bancaria o Bre-B",
+      accountWithoutBreBKey:
+        "La cuenta seleccionada no tiene llave Bre-B registrada",
+      accountWithoutNumber:
+        "La cuenta seleccionada no tiene los últimos 4 dígitos registrados",
       receivingAccountInactive:
         "La cuenta receptora seleccionada no existe o está inactiva",
       accountLast4Invalid: "Ingrese exactamente 4 dígitos",
@@ -708,14 +727,16 @@ export const translations = {
       bank: "Banco receptor",
       last4: "Últimos 4 dígitos de la cuenta",
       breBKey: "Llave Bre-B",
+      breBChannel: "Bre-B",
       workLocation: "Lugar de la obra",
       workDescription: "Trabajos de mantenimiento",
       receiverSignatureCaption: "Firma de quien recibe",
       payerSignatureTitle: "FIRMA DEL APORTANTE",
       payerSignatureCaption: "Nombre e identificación indicados arriba",
       // Fixed legal text, identical to the signed template
+      // {name} and {id} come from the holder of the receiving account
       constancyParagraph1:
-        "Yo, SERGIO ALEJANDRO QUINTERO TOBON, identificado con C.C. 8.060.571, dejo constancia de que recibí el valor indicado, en efectivo o en mi cuenta bancaria personal según el medio de pago señalado, entregado por el aportante para administrar por cuenta de terceros y destinar exclusivamente a las obras descritas en este recibo.",
+        "Yo, {name}, identificado con {id}, dejo constancia de que recibí el valor indicado, en efectivo o en mi cuenta bancaria personal según el medio de pago señalado, entregado por el aportante para administrar por cuenta de terceros y destinar exclusivamente a las obras descritas en este recibo.",
       constancyParagraph2:
         "Estos recursos pertenecen a terceros. No corresponden a honorarios ni a un pago por mis servicios. Me comprometo a conservar los comprobantes, rendir cuentas de los gastos y dar al saldo restante el destino que los aportantes autoricen por escrito.",
     },

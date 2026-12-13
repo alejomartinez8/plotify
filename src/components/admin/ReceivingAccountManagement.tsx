@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
 import { Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { translations } from "@/lib/translations";
 import {
@@ -18,6 +18,8 @@ import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import ReceivingAccountModal from "@/components/modals/ReceivingAccountModal";
 import ReceivingAccountFields from "@/components/admin/ReceivingAccountFields";
 import { cn, formatCurrency } from "@/lib/utils";
+import { useKeepFormValues } from "@/hooks/useKeepFormValues";
+import { formatDocId } from "@/lib/third-party-receipt";
 
 const t = translations.receivingAccounts;
 
@@ -29,21 +31,23 @@ export default function ReceivingAccountManagement({
   accounts,
 }: ReceivingAccountManagementProps) {
   const initialState: ReceivingAccountState = { message: null, errors: {} };
+  // Changing the key remounts the form, clearing it after a successful save
+  const [formKey, setFormKey] = useState(0);
   const [state, formAction, isPending] = useActionState(
-    createReceivingAccountAction,
+    async (prevState: ReceivingAccountState, formData: FormData) => {
+      const result = await createReceivingAccountAction(prevState, formData);
+      if (result.success) setFormKey((key) => key + 1);
+      return result;
+    },
     initialState
   );
-  const formRef = useRef<HTMLFormElement>(null);
+  const handleSubmit = useKeepFormValues(formAction);
   const [editing, setEditing] = useState<ReceivingAccount | null>(null);
   const [deleting, setDeleting] = useState<ReceivingAccount | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [listMessage, setListMessage] = useState<ReceivingAccountState | null>(
     null
   );
-
-  useEffect(() => {
-    if (state.success) formRef.current?.reset();
-  }, [state]);
 
   const handleToggle = async (account: ReceivingAccount) => {
     setListMessage(
@@ -67,8 +71,8 @@ export default function ReceivingAccountManagement({
   return (
     <div className="space-y-6">
       <form
-        ref={formRef}
-        action={formAction}
+        key={formKey}
+        onSubmit={handleSubmit}
         className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <input type="hidden" name="active" value="on" />
@@ -142,7 +146,15 @@ export default function ReceivingAccountManagement({
                 )}
                 {account.holderName && (
                   <div className="text-muted-foreground text-sm">
-                    {account.holderName}
+                    {[
+                      account.holderName,
+                      formatDocId(
+                        account.holderDocType,
+                        account.holderDocNumber
+                      ),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </div>
                 )}
               </div>

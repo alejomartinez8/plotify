@@ -5,6 +5,7 @@ import {
   DOC_TYPES,
   PAYMENT_METHODS,
   RECEIPT_STATUSES,
+  TRANSFER_CHANNELS,
   DocType,
   ReceiptStatus,
   PayerFields,
@@ -89,7 +90,11 @@ export const ThirdPartyReceiptSchema = z
       message: t.errors.paymentMethodRequired,
     }),
     paymentReference: optionalText(100),
-    // The receiving account only applies to transfers (checked in superRefine)
+    // Transfers only (checked in superRefine); ignored for cash
+    transferChannel: z
+      .preprocess(trimmed, z.union([z.literal(""), z.enum(TRANSFER_CHANNELS)]))
+      .transform((value) => value || null),
+    // Transfers: account the money entered. Cash: whose holder received it.
     receivingAccountId: optionalText(50),
     workLocation: optionalText(200).transform(
       (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
@@ -110,28 +115,39 @@ export const ThirdPartyReceiptSchema = z
         message: t.errors.docNumberInvalid,
       });
     }
-    if (data.paymentMethod === "transfer" && !data.receivingAccountId) {
+    if (!data.receivingAccountId) {
       ctx.addIssue({
         code: "custom",
         path: ["receivingAccountId"],
         message: t.errors.receivingAccountRequired,
       });
     }
+    if (data.paymentMethod === "transfer" && !data.transferChannel) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["transferChannel"],
+        message: t.errors.transferChannelRequired,
+      });
+    }
   })
   .transform((data) =>
-    data.paymentMethod === "cash" ? { ...data, receivingAccountId: null } : data
+    data.paymentMethod === "cash" ? { ...data, transferChannel: null } : data
   );
 
 export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
 
 /**
- * Receipt data as stored on the contribution: the bank and last digits are
- * a snapshot of the receiving account, so issued receipts never change.
+ * Receipt data as stored on the contribution: bank, last digits, Bre-B key
+ * and holder are a snapshot of the receiving account, so issued receipts
+ * never change.
  */
 export type ThirdPartyReceiptData = ThirdPartyReceiptInput & {
   receivingBank: string | null;
   accountLast4: string | null;
   receivingBreBKey: string | null;
+  receivingHolderName: string | null;
+  receivingHolderDocType: string | null;
+  receivingHolderDocNumber: string | null;
 };
 
 /**
@@ -210,6 +226,7 @@ export const THIRD_PARTY_FORM_FIELDS = [
   "payerEmail",
   "paymentMethod",
   "paymentReference",
+  "transferChannel",
   "receivingAccountId",
   "workLocation",
   "workDescription",
@@ -250,6 +267,22 @@ export function docTypeLabel(docType: string | null | undefined): string {
   return docType && docType in t.docTypes
     ? t.docTypes[docType as DocType]
     : docType || "";
+}
+
+/**
+ * Document as printed on the receipt: "C.C. 8.060.571". Cédulas get
+ * thousands separators; other document types are printed as stored.
+ */
+export function formatDocId(
+  docType: string | null | undefined,
+  docNumber: string | null | undefined
+): string {
+  if (!docNumber) return "";
+  const number =
+    docType === "CC" && /^\d+$/.test(docNumber)
+      ? docNumber.replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+      : docNumber;
+  return [docTypeLabel(docType), number].filter(Boolean).join(" ");
 }
 
 export function receiptStatusLabel(status: string | null | undefined): string {

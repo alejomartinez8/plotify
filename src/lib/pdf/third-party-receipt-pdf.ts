@@ -1,8 +1,7 @@
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 import { translations } from "@/lib/translations";
-import { RECEIPT_ISSUER } from "@/lib/constants";
 import { amountInWordsCOP } from "@/lib/number-to-words";
-import { docTypeLabel } from "@/lib/third-party-receipt";
+import { docTypeLabel, formatDocId } from "@/lib/third-party-receipt";
 
 const t = translations.thirdPartyReceipt;
 const p = t.pdf;
@@ -21,9 +20,13 @@ export interface ReceiptPdfData {
   payerEmail: string | null;
   paymentMethod: string | null;
   paymentReference: string | null;
+  transferChannel: string | null;
   receivingBank: string | null;
   accountLast4: string | null;
   receivingBreBKey: string | null;
+  receivingHolderName: string | null;
+  receivingHolderDocType: string | null;
+  receivingHolderDocNumber: string | null;
   workLocation: string | null;
   workDescription: string | null;
 }
@@ -198,17 +201,23 @@ class Column {
   }
 }
 
+interface Receiver {
+  name: string;
+  id: string;
+}
+
 function drawSignatures(
   page: PDFPage,
   regular: PDFFont,
   bold: PDFFont,
-  y: number
+  y: number,
+  receiver: Receiver
 ) {
   const signatures: [number, string, string][] = [
     [
       MARGIN,
-      RECEIPT_ISSUER.name,
-      `${p.receiverSignatureCaption} · ${RECEIPT_ISSUER.idLabel}`,
+      receiver.name,
+      [p.receiverSignatureCaption, receiver.id].filter(Boolean).join(" · "),
     ],
     [RIGHT_X, p.payerSignatureTitle, p.payerSignatureCaption],
   ];
@@ -244,9 +253,14 @@ function checkbox(selected: boolean): string {
 export async function buildThirdPartyReceiptPdf(
   data: ReceiptPdfData
 ): Promise<Uint8Array> {
+  // The holder of the receiving account receives the funds and signs
+  const receiver: Receiver = {
+    name: (data.receivingHolderName ?? "").toUpperCase(),
+    id: formatDocId(data.receivingHolderDocType, data.receivingHolderDocNumber),
+  };
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${t.shareText} ${data.receiptNumber}`);
-  pdf.setAuthor(RECEIPT_ISSUER.name);
+  if (receiver.name) pdf.setAuthor(receiver.name);
   const page = pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -318,17 +332,30 @@ export async function buildThirdPartyReceiptPdf(
     columnsTop
   );
   right.heading(p.section2);
+  const isBreB = data.transferChannel === "bre_b";
+  const transferLabel = isBreB
+    ? `${t.paymentMethods.transfer} ${p.breBChannel}`
+    : t.paymentMethods.transfer;
   const method = `${checkbox(data.paymentMethod === "transfer")} ${
-    t.paymentMethods.transfer
+    transferLabel
   }   ${checkbox(data.paymentMethod === "cash")} ${t.paymentMethods.cash}`;
   right.field(p.method, method);
   right.field(p.reference, data.paymentReference);
-  right.fieldPair(
-    [p.bank, data.receivingBank],
-    [p.last4, data.accountLast4],
-    0.5
-  );
-  if (data.receivingBreBKey) right.field(p.breBKey, data.receivingBreBKey);
+  if (isBreB) {
+    right.fieldPair(
+      [p.bank, data.receivingBank],
+      [p.breBKey, data.receivingBreBKey],
+      0.5
+    );
+  } else {
+    right.fieldPair(
+      [p.bank, data.receivingBank],
+      [p.last4, data.accountLast4],
+      0.5
+    );
+    // Receipts issued before the transfer channel existed
+    if (data.receivingBreBKey) right.field(p.breBKey, data.receivingBreBKey);
+  }
   right.space(4);
   right.heading(p.section3);
   right.field(p.workLocation, data.workLocation);
@@ -344,12 +371,22 @@ export async function buildThirdPartyReceiptPdf(
     Math.min(left.y, right.y) - 4
   );
   bottom.heading(p.section4);
-  bottom.paragraph(p.constancyParagraph1);
+  bottom.paragraph(
+    p.constancyParagraph1
+      .replace("{name}", receiver.name)
+      .replace("{id}", receiver.id)
+  );
   bottom.space(2);
   bottom.paragraph(p.constancyParagraph2);
 
   // Leave room above the lines for both handwritten signatures
-  drawSignatures(page, regular, bold, Math.max(bottom.y - 40, MARGIN + 20));
+  drawSignatures(
+    page,
+    regular,
+    bold,
+    Math.max(bottom.y - 40, MARGIN + 20),
+    receiver
+  );
 
   return pdf.save();
 }

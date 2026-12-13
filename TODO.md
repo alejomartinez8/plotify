@@ -186,7 +186,9 @@
 - ✅ Receiving accounts table (bank, type, last 4 digits, holder, active flag) managed in Admin → "Cuentas receptoras"; transfers pick an active account and the receipt keeps a snapshot of bank and last 4 digits. Migration backfills accounts from existing contributions _(2026-12-13)_
 - ✅ Show total received and number of contributions per receiving account (plus grand total) in Admin _(2026-12-13)_
 - ✅ Bre-B keys on receiving accounts (key type + public key, shown in full on the receipt PDF); each account needs the last 4 digits, a Bre-B key, or both. Contributions keep a snapshot of the key _(2026-12-13)_
-- [ ] Optional: mark per contribution whether the transfer arrived via Bre-B or a regular bank transfer
+- ✅ Mark per contribution whether the transfer arrived via Bre-B or a regular bank transfer; the receipt prints the key or the last 4 digits accordingly _(2026-12-13)_
+- ✅ Receiving accounts carry the holder's name and ID document; the receipt's receiver (statement and signature) comes from the selected account instead of fixed text. Cash contributions select the holder who received them. Migration backfills existing accounts and receipts _(2026-12-13)_
+- ✅ Fix: the receiving account form kept losing typed values (and the Bre-B key type) after a validation error _(2026-12-13)_
 - [ ] Optional: filter the DIAN receipts list/CSV by receiving account
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 
