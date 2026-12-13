@@ -100,7 +100,7 @@ describe("createContributionAction", () => {
         paymentMethod: "transfer",
         accountLast4: "4321",
         payerEmail: null,
-        workLocation: null,
+        workLocation: "Cra 145 #68-520, Parcela Jalisco",
       })
     );
   });

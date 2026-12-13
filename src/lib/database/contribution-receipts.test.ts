@@ -34,8 +34,8 @@ const receipt: ThirdPartyReceiptInput = {
   paymentReference: null,
   receivingBank: "Bancolombia",
   accountLast4: "4321",
-  workLocation: null,
-  workDescription: null,
+  workLocation: "Parcela Jalisco",
+  workDescription: "Podas",
 };
 
 const row = (overrides = {}) => ({

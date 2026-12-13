@@ -8,6 +8,7 @@ import {
   LotPayerSchema,
   buildReceiptsCsv,
 } from "./third-party-receipt";
+import { RECEIPT_WORK_DEFAULTS } from "./constants";
 
 const validInput = {
   payerDocType: "NIT",
@@ -50,6 +51,19 @@ describe("document numbers", () => {
 });
 
 describe("ThirdPartyReceiptSchema", () => {
+  it("falls back to the fixed work location and description", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      workLocation: " ",
+      workDescription: "",
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.workLocation).toBe(RECEIPT_WORK_DEFAULTS.workLocation);
+    expect(result.data?.workDescription).toBe(
+      RECEIPT_WORK_DEFAULTS.workDescription
+    );
+  });
+
   it("normalizes and accepts valid data", () => {
     const result = ThirdPartyReceiptSchema.safeParse(validInput);
     expect(result.success).toBe(true);
