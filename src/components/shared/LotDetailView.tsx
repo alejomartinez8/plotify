@@ -30,8 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import TypeBadge from "@/components/shared/TypeBadge";
-import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
-import ReceiptActions from "@/components/shared/ReceiptActions";
+import ThirdPartyReceiptCell from "@/components/shared/ThirdPartyReceiptCell";
 import WhatsAppLotReportButton from "@/components/shared/WhatsAppLotReportButton";
 import ContributionModal from "@/components/modals/ContributionModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
@@ -574,6 +573,9 @@ export default function LotDetailView({
                         })()}
                       </div>
                     </TableHead>
+                    <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
+                      {translations.labels.thirdPartyReceipt}
+                    </TableHead>
                     {isAdmin && (
                       <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-center font-semibold tracking-wide">
                         {translations.labels.actions}
@@ -625,24 +627,17 @@ export default function LotDetailView({
                           )}
                           <span>{contribution.receiptNumber || "—"}</span>
                         </div>
-                        {contribution.thirdPartyReceiptNumber && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                            <span className="font-medium">
-                              {contribution.thirdPartyReceiptNumber}
-                            </span>
-                            <ReceiptStatusBadge
-                              status={contribution.thirdPartyReceiptStatus}
-                            />
-                          </div>
-                        )}
+                      </TableCell>
+                      <TableCell className="px-6 py-4">
+                        <ThirdPartyReceiptCell
+                          contribution={contribution}
+                          lotNumber={lot.lotNumber}
+                          isAdmin={isAdmin}
+                        />
                       </TableCell>
                       {isAdmin && (
                         <TableCell className="px-6 py-4">
                           <div className="flex items-center justify-center gap-2">
-                            <ReceiptActions
-                              contribution={contribution}
-                              lotNumber={lot.lotNumber}
-                            />
                             <Button
                               variant="ghost"
                               size="sm"
@@ -674,7 +669,7 @@ export default function LotDetailView({
                   {sortedContributions.length === 0 && (
                     <TableRow>
                       <TableCell
-                        colSpan={isAdmin ? 6 : 5}
+                        colSpan={isAdmin ? 7 : 6}
                         className="px-6 py-12 text-center"
                       >
                         <div className="flex flex-col items-center gap-3">
@@ -694,7 +689,7 @@ export default function LotDetailView({
                     <>
                       <TableRow>
                         <TableCell
-                          colSpan={isAdmin ? 6 : 5}
+                          colSpan={isAdmin ? 7 : 6}
                           className="border-muted border-t-2 p-0"
                         />
                       </TableRow>
@@ -710,7 +705,7 @@ export default function LotDetailView({
                             {formatCurrency(fundTotals.total)}
                           </div>
                         </TableCell>
-                        <TableCell colSpan={isAdmin ? 2 : 1} />
+                        <TableCell colSpan={isAdmin ? 3 : 2} />
                       </TableRow>
                     </>
                   )}

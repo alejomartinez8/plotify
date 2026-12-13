@@ -192,6 +192,7 @@
 - ✅ New admin-only "Cuentas" section in the main navigation: receiving accounts (`/accounts`) with expandable rows listing each account's receipts, and the full DIAN receipts list (`/accounts/receipts`) with a new receiving account filter (also applied to the CSV). The Admin tab is removed and `/receipts` redirects _(2026-12-13)_
 - ✅ Fix: receiving account rows stack on phones so the activate/edit/delete actions are no longer cut off _(2026-12-13)_
 - ✅ Receipt PDF layout: payer data on the left, receiving account holder (name, ID, bank, key or last 4 digits, method, reference) on the right; amount and destination full width below; signatures on the same sides _(2026-12-13)_
+- ✅ New "Recibo" column in the contributions table and the lot payment history: third-party receipt number, status and PDF/signature actions, separated from the payment proof and the row actions _(2026-12-13)_
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 
 ### ✅ Bug Fixes

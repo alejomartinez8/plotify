@@ -20,8 +20,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import TypeBadge from "@/components/shared/TypeBadge";
 import ApprovalStatusBadge from "@/components/shared/ApprovalStatusBadge";
-import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
-import ReceiptActions from "@/components/shared/ReceiptActions";
+import ThirdPartyReceiptCell from "@/components/shared/ThirdPartyReceiptCell";
 import {
   Table,
   TableBody,
@@ -270,6 +269,9 @@ export default function IncomeReceiptTable({
                     </div>
                   </TableHead>
                   <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
+                    {translations.labels.thirdPartyReceipt}
+                  </TableHead>
+                  <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
                     {translations.labels.reconciliation}
                   </TableHead>
                   {showActionsColumn && (
@@ -339,19 +341,18 @@ export default function IncomeReceiptTable({
                           )}
                           <span>{contribution.receiptNumber || "—"}</span>
                         </div>
-                        {contribution.thirdPartyReceiptNumber && (
-                          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
-                            <span className="font-medium">
-                              {contribution.thirdPartyReceiptNumber}
-                            </span>
-                            <ReceiptStatusBadge
-                              status={contribution.thirdPartyReceiptStatus}
-                            />
-                          </div>
-                        )}
                       </TableCell>
                       <TableCell className="px-6 py-4">
-                        <ApprovalStatusBadge status={contribution.approvalStatus} />
+                        <ThirdPartyReceiptCell
+                          contribution={contribution}
+                          lotNumber={lotInfo?.lotNumber}
+                          isAdmin={isAdmin}
+                        />
+                      </TableCell>
+                      <TableCell className="px-6 py-4">
+                        <ApprovalStatusBadge
+                          status={contribution.approvalStatus}
+                        />
                       </TableCell>
                       {showActionsColumn && (
                         <TableCell className="px-6 py-4">
@@ -395,10 +396,6 @@ export default function IncomeReceiptTable({
                             )}
                             {isAdmin && (
                               <>
-                                <ReceiptActions
-                                  contribution={contribution}
-                                  lotNumber={lotInfo?.lotNumber}
-                                />
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -430,7 +427,7 @@ export default function IncomeReceiptTable({
                 {sortedContributions.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={showActionsColumn ? 8 : 7}
+                      colSpan={showActionsColumn ? 9 : 8}
                       className="px-6 py-12 text-center"
                     >
                       <div className="flex flex-col items-center gap-3">
@@ -456,7 +453,7 @@ export default function IncomeReceiptTable({
                     {/* Separator row */}
                     <TableRow>
                       <TableCell
-                        colSpan={showActionsColumn ? 8 : 7}
+                        colSpan={showActionsColumn ? 9 : 8}
                         className="border-muted border-t-2 p-0"
                       />
                     </TableRow>
@@ -473,7 +470,7 @@ export default function IncomeReceiptTable({
                           {formatCurrency(tableTotals.total)}
                         </div>
                       </TableCell>
-                      <TableCell colSpan={showActionsColumn ? 3 : 2} />
+                      <TableCell colSpan={showActionsColumn ? 4 : 3} />
                     </TableRow>
                   </>
                 )}
