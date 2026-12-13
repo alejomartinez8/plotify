@@ -66,6 +66,7 @@ export const translations = {
     month: "Mes",
     actions: "Acciones",
     receiptNumber: "Comprobante",
+    thirdPartyReceipt: "Recibo",
     receiptFile: "Comprobante",
     name: "Nombre",
 
