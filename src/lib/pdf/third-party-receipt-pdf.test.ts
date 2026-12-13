@@ -56,6 +56,24 @@ describe("buildThirdPartyReceiptPdf", () => {
   });
 });
 
+describe("buildThirdPartyReceiptPdf layout", () => {
+  it("builds a cash receipt without account details on one page", async () => {
+    const bytes = await buildThirdPartyReceiptPdf({
+      ...data,
+      paymentMethod: "cash",
+      transferChannel: null,
+      receivingBank: null,
+      accountLast4: null,
+      workLocation: "Cra 145 #68-520, Parcela Jalisco",
+      workDescription:
+        "Mantenimiento áreas comunes, cunetas, podas, mantenimiento portón, luces y cámaras",
+    });
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBe(1);
+    expect(doc.getAuthor()).toBe("SERGIO ALEJANDRO QUINTERO TOBON");
+  });
+});
+
 describe("toWinAnsi", () => {
   it("keeps Spanish characters and drops unsupported ones", () => {
     expect(toWinAnsi("Peña Gómez N.º · ñandú 👷")).toBe(

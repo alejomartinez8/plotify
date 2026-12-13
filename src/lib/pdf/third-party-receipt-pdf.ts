@@ -213,13 +213,14 @@ function drawSignatures(
   y: number,
   receiver: Receiver
 ) {
+  // Same sides as the data columns: payer left, receiver right
   const signatures: [number, string, string][] = [
+    [MARGIN, p.payerSignatureTitle, p.payerSignatureCaption],
     [
-      MARGIN,
+      RIGHT_X,
       receiver.name,
       [p.receiverSignatureCaption, receiver.id].filter(Boolean).join(" · "),
     ],
-    [RIGHT_X, p.payerSignatureTitle, p.payerSignatureCaption],
   ];
   for (const [x, title, caption] of signatures) {
     page.drawLine({
@@ -300,7 +301,7 @@ export async function buildThirdPartyReceiptPdf(
 
   const columnsTop = top - 38;
 
-  // Left column: 01 payer and amount
+  // Left column: 01 who paid
   const left = new Column(
     page,
     regular,
@@ -319,10 +320,8 @@ export async function buildThirdPartyReceiptPdf(
   left.field(p.address, data.payerAddress);
   left.fieldPair([p.lot, data.lotNumber], [p.phone, data.payerPhone], 0.55);
   left.field(p.email, data.payerEmail);
-  left.field(p.amount, formatPesos(data.amount));
-  left.field(p.amountInWords, amountInWordsCOP(data.amount).toUpperCase());
 
-  // Right column: 02 payment method and 03 destination
+  // Right column: 02 holder of the receiving account and how it was paid
   const right = new Column(
     page,
     regular,
@@ -332,34 +331,58 @@ export async function buildThirdPartyReceiptPdf(
     columnsTop
   );
   right.heading(p.section2);
+  right.field(p.holderName, receiver.name);
+  right.fieldPair(
+    [p.docType, docTypeLabel(data.receivingHolderDocType)],
+    [p.docNumber, data.receivingHolderDocNumber],
+    0.42
+  );
+  const isCash = data.paymentMethod === "cash";
   const isBreB = data.transferChannel === "bre_b";
   const transferLabel = isBreB
     ? `${t.paymentMethods.transfer} ${p.breBChannel}`
     : t.paymentMethods.transfer;
   const method = `${checkbox(data.paymentMethod === "transfer")} ${
     transferLabel
-  }   ${checkbox(data.paymentMethod === "cash")} ${t.paymentMethods.cash}`;
+  }   ${checkbox(isCash)} ${t.paymentMethods.cash}`;
   right.field(p.method, method);
-  right.field(p.reference, data.paymentReference);
-  if (isBreB) {
-    right.fieldPair(
-      [p.bank, data.receivingBank],
-      [p.breBKey, data.receivingBreBKey],
-      0.5
-    );
-  } else {
-    right.fieldPair(
-      [p.bank, data.receivingBank],
-      [p.last4, data.accountLast4],
-      0.5
-    );
-    // Receipts issued before the transfer channel existed
-    if (data.receivingBreBKey) right.field(p.breBKey, data.receivingBreBKey);
+  // Cash is handed to the holder: no account involved
+  if (!isCash) {
+    if (isBreB) {
+      right.fieldPair(
+        [p.bank, data.receivingBank],
+        [p.breBKey, data.receivingBreBKey],
+        0.5
+      );
+    } else {
+      right.fieldPair(
+        [p.bank, data.receivingBank],
+        [p.last4, data.accountLast4],
+        0.5
+      );
+      // Receipts issued before the transfer channel existed
+      if (data.receivingBreBKey) right.field(p.breBKey, data.receivingBreBKey);
+    }
   }
-  right.space(4);
-  right.heading(p.section3);
-  right.field(p.workLocation, data.workLocation);
-  right.field(p.workDescription, data.workDescription, { maxLines: 4 });
+  right.field(p.reference, data.paymentReference);
+
+  // Full width: 03 amount and authorized destination
+  const middle = new Column(
+    page,
+    regular,
+    bold,
+    MARGIN,
+    CONTENT_WIDTH,
+    Math.min(left.y, right.y) - 4
+  );
+  middle.heading(p.section3);
+  middle.fieldPair(
+    [p.amount, formatPesos(data.amount)],
+    [p.amountInWords, amountInWordsCOP(data.amount).toUpperCase()],
+    0.32
+  );
+  middle.field(p.workLocation, data.workLocation);
+  middle.field(p.workDescription, data.workDescription, { maxLines: 2 });
 
   // Full width: 04 statement (fixed text from the template) and signatures
   const bottom = new Column(
@@ -368,7 +391,7 @@ export async function buildThirdPartyReceiptPdf(
     bold,
     MARGIN,
     CONTENT_WIDTH,
-    Math.min(left.y, right.y) - 4
+    middle.y - 4
   );
   bottom.heading(p.section4);
   bottom.paragraph(
