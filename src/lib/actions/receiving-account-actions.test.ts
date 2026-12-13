@@ -42,7 +42,9 @@ function makeFormData(overrides: Record<string, string> = {}): FormData {
     bankName: " Bancolombia ",
     accountType: "savings",
     accountLast4: "4321",
-    holderName: "",
+    holderName: "Sergio Quintero",
+    holderDocType: "CC",
+    holderDocNumber: "8.060.571",
     active: "on",
     ...overrides,
   };
@@ -70,9 +72,27 @@ describe("receiving account actions", () => {
       accountLast4: "4321",
       breBKeyType: null,
       breBKey: null,
-      holderName: null,
+      holderName: "Sergio Quintero",
+      holderDocType: "CC",
+      holderDocNumber: "8060571",
       active: true,
     });
+  });
+
+  it("requires the holder's name and a valid document", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+
+    const result = await createReceivingAccountAction(
+      initial,
+      makeFormData({ holderName: "", holderDocNumber: "AB-1" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.holderName).toEqual([t.errors.holderNameRequired]);
+    expect(result.errors?.holderDocNumber).toEqual([
+      t.errors.holderDocNumberInvalid,
+    ]);
+    expect(mockCreate).not.toHaveBeenCalled();
   });
 
   it("accepts a Bre-B key instead of the account digits", async () => {
@@ -116,7 +136,7 @@ describe("receiving account actions", () => {
 
     const result = await createReceivingAccountAction(
       initial,
-      makeFormData({ breBKeyType: "alphanumeric", breBKey: "sin-arroba" })
+      makeFormData({ breBKeyType: "alphanumeric", breBKey: "con espacio" })
     );
 
     expect(result.success).toBe(false);

@@ -29,7 +29,9 @@ const ACTIVE_ACCOUNT = {
   accountLast4: "4321",
   breBKeyType: "alphanumeric",
   breBKey: "@parcelajalisco",
-  holderName: null,
+  holderName: "Sergio Quintero",
+  holderDocType: "CC",
+  holderDocNumber: "8060571",
   active: true,
 };
 
@@ -54,6 +56,7 @@ const VALID_RECEIPT_FIELDS: Record<string, string> = {
   payerEmail: "",
   paymentMethod: "transfer",
   paymentReference: "M123",
+  transferChannel: "bank_transfer",
   receivingAccountId: "acc-1",
   workLocation: "",
   workDescription: "",
@@ -119,9 +122,13 @@ describe("createContributionAction", () => {
         payerDocNumber: "8060571",
         paymentMethod: "transfer",
         receivingAccountId: "acc-1",
+        transferChannel: "bank_transfer",
         receivingBank: "Bancolombia",
         accountLast4: "4321",
-        receivingBreBKey: "@parcelajalisco",
+        receivingBreBKey: null,
+        receivingHolderName: "Sergio Quintero",
+        receivingHolderDocType: "CC",
+        receivingHolderDocNumber: "8060571",
         payerEmail: null,
         workLocation: "Cra 145 #68-520, Parcela Jalisco",
       })
@@ -164,7 +171,7 @@ describe("createContributionAction", () => {
     expect(mockCreateContribution).not.toHaveBeenCalled();
   });
 
-  it("does not need a receiving account for cash", async () => {
+  it("keeps only the holder for cash", async () => {
     mockCheckAdminAccess.mockResolvedValue(null);
     mockCreateContribution.mockResolvedValue({ id: 1 });
 
@@ -174,16 +181,58 @@ describe("createContributionAction", () => {
     );
 
     expect(result.success).toBe(true);
-    expect(mockGetReceivingAccountById).not.toHaveBeenCalled();
     expect(mockCreateContribution).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        receivingAccountId: null,
+        receivingAccountId: "acc-1",
+        transferChannel: null,
         receivingBank: null,
         accountLast4: null,
         receivingBreBKey: null,
+        receivingHolderName: "Sergio Quintero",
+        receivingHolderDocNumber: "8060571",
       })
     );
+  });
+
+  it("stores the Bre-B key for Bre-B transfers", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockCreateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ transferChannel: "bre_b" })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockCreateContribution).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        transferChannel: "bre_b",
+        accountLast4: null,
+        receivingBreBKey: "@parcelajalisco",
+      })
+    );
+  });
+
+  it("rejects Bre-B when the account has no key", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetReceivingAccountById.mockResolvedValue({
+      ...ACTIVE_ACCOUNT,
+      breBKeyType: null,
+      breBKey: null,
+    });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ transferChannel: "bre_b" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.transferChannel).toEqual([
+      translations.thirdPartyReceipt.errors.accountWithoutBreBKey,
+    ]);
+    expect(mockCreateContribution).not.toHaveBeenCalled();
   });
 
   it("does not cap the amount (that control is manual)", async () => {

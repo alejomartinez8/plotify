@@ -15,7 +15,7 @@ export function normalizeBreBKey(type: BreBKeyType, key: string): string {
     case "merchant":
       return value.replace(/[\s.]/g, "");
     case "alphanumeric":
-      return value;
+      return value.startsWith("@") ? value : `@${value}`;
   }
 }
 

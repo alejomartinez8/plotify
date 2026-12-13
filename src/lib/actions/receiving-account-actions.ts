@@ -17,6 +17,11 @@ import {
   ReceivingAccount,
 } from "@/types/receiving-accounts.types";
 import { isValidBreBKey, normalizeBreBKey } from "@/lib/bre-b";
+import { DOC_TYPES } from "@/types/third-party-receipt.types";
+import {
+  isValidDocNumber,
+  normalizeDocNumber,
+} from "@/lib/third-party-receipt";
 import { checkAdminAccess } from "./helpers";
 
 const t = translations.receivingAccounts;
@@ -47,9 +52,18 @@ const ReceivingAccountFields = z.object({
   breBKey: z
     .preprocess(trimmed, z.string().max(100))
     .transform((value) => value || null),
-  holderName: z
-    .preprocess(trimmed, z.string().max(200))
-    .transform((value) => value || null),
+  // The holder receives the funds and signs the receipts
+  holderName: z.preprocess(
+    trimmed,
+    z.string().min(1, t.errors.holderNameRequired).max(200)
+  ),
+  holderDocType: z.enum(DOC_TYPES, { message: t.errors.holderDocTypeRequired }),
+  holderDocNumber: z
+    .preprocess(
+      trimmed,
+      z.string().min(1, t.errors.holderDocNumberInvalid).max(20)
+    )
+    .transform(normalizeDocNumber),
   // Checkbox: present ("on") when checked
   active: z.preprocess(
     (value) => value === "on" || value === "true",
@@ -64,6 +78,17 @@ type AccountFields = z.infer<typeof ReceivingAccountFields>;
  * normalized and validated against its type.
  */
 function refineAccount<T extends AccountFields>(data: T, ctx: z.RefinementCtx) {
+  if (
+    data.holderDocType &&
+    data.holderDocNumber &&
+    !isValidDocNumber(data.holderDocType, data.holderDocNumber)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["holderDocNumber"],
+      message: t.errors.holderDocNumberInvalid,
+    });
+  }
   if (!data.accountLast4 && !data.breBKey) {
     ctx.addIssue({
       code: "custom",
@@ -136,6 +161,8 @@ function readForm(formData: FormData) {
     breBKeyType: formData.get("breBKeyType"),
     breBKey: formData.get("breBKey"),
     holderName: formData.get("holderName"),
+    holderDocType: formData.get("holderDocType"),
+    holderDocNumber: formData.get("holderDocNumber"),
     active: formData.get("active"),
   };
 }

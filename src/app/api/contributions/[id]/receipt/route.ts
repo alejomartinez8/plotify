@@ -53,9 +53,13 @@ export async function GET(
       payerEmail: contribution.payerEmail ?? null,
       paymentMethod: contribution.paymentMethod ?? null,
       paymentReference: contribution.paymentReference ?? null,
+      transferChannel: contribution.transferChannel ?? null,
       receivingBank: contribution.receivingBank ?? null,
       accountLast4: contribution.accountLast4 ?? null,
       receivingBreBKey: contribution.receivingBreBKey ?? null,
+      receivingHolderName: contribution.receivingHolderName ?? null,
+      receivingHolderDocType: contribution.receivingHolderDocType ?? null,
+      receivingHolderDocNumber: contribution.receivingHolderDocNumber ?? null,
       workLocation:
         contribution.workLocation || RECEIPT_WORK_DEFAULTS.workLocation,
       workDescription:

@@ -7,6 +7,7 @@ import {
   ThirdPartyReceiptSchema,
   LotPayerSchema,
   buildReceiptsCsv,
+  formatDocId,
 } from "./third-party-receipt";
 import { RECEIPT_WORK_DEFAULTS } from "./constants";
 import { translations } from "./translations";
@@ -21,10 +22,19 @@ const validInput = {
   payerEmail: "",
   paymentMethod: "transfer",
   paymentReference: "",
+  transferChannel: "bank_transfer",
   receivingAccountId: "acc-1",
   workLocation: "Vía interna",
   workDescription: "Cunetas",
 };
+
+describe("formatDocId", () => {
+  it("formats cédulas with thousands separators", () => {
+    expect(formatDocId("CC", "8060571")).toBe("C.C. 8.060.571");
+    expect(formatDocId("NIT", "900123456-7")).toBe("NIT 900123456-7");
+    expect(formatDocId("CC", null)).toBe("");
+  });
+});
 
 describe("formatReceiptNumber", () => {
   it("pads the yearly consecutive", () => {
@@ -51,13 +61,35 @@ describe("document numbers", () => {
 });
 
 describe("ThirdPartyReceiptSchema", () => {
-  it("does not require a receiving account for cash and clears it", () => {
+  it("keeps the receiver account for cash and clears the channel", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
       paymentMethod: "cash",
+      transferChannel: "bre_b",
     });
     expect(result.success).toBe(true);
-    expect(result.data?.receivingAccountId).toBeNull();
+    expect(result.data?.receivingAccountId).toBe("acc-1");
+    expect(result.data?.transferChannel).toBeNull();
+  });
+
+  it("requires the transfer channel for transfers", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      transferChannel: "",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.flatten().fieldErrors.transferChannel).toEqual([
+      translations.thirdPartyReceipt.errors.transferChannelRequired,
+    ]);
+  });
+
+  it("requires who received the cash", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      paymentMethod: "cash",
+      receivingAccountId: "",
+    });
+    expect(result.success).toBe(false);
   });
 
   it("requires a receiving account for transfers", () => {

@@ -20,6 +20,8 @@ export interface ReceivingAccount {
   breBKeyType: BreBKeyType | null;
   breBKey: string | null;
   holderName: string | null;
+  holderDocType: string | null;
+  holderDocNumber: string | null;
   active: boolean;
 }
 

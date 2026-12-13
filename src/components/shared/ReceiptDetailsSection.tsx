@@ -5,8 +5,11 @@ import { translations } from "@/lib/translations";
 import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 import {
   PAYMENT_METHODS,
+  TRANSFER_CHANNELS,
   type PaymentMethod,
+  type TransferChannel,
 } from "@/types/third-party-receipt.types";
+import { formatDocId } from "@/lib/third-party-receipt";
 import { Contribution } from "@/types/contributions.types";
 import { ReceivingAccount } from "@/types/receiving-accounts.types";
 import { getReceivingAccountsAction } from "@/lib/actions/receiving-account-actions";
@@ -25,11 +28,22 @@ import { FieldError } from "@/components/shared/PayerFieldsSection";
 const t = translations.thirdPartyReceipt;
 const accountTypes = translations.receivingAccounts.accountTypes;
 
-function formatAccountLabel(account: ReceivingAccount): string {
-  const parts = [account.bankName, accountTypes[account.accountType]];
-  if (account.accountLast4) parts.push(`****${account.accountLast4}`);
-  if (account.breBKey) parts.push(account.breBKey);
-  const label = parts.join(" · ");
+function formatAccountLabel(
+  account: ReceivingAccount,
+  isTransfer: boolean
+): string {
+  // For cash only the holder matters (the money never enters the account)
+  const parts = isTransfer
+    ? [account.bankName, accountTypes[account.accountType]]
+    : [
+        account.holderName ?? "",
+        formatDocId(account.holderDocType, account.holderDocNumber),
+      ];
+  if (isTransfer) {
+    if (account.accountLast4) parts.push(`****${account.accountLast4}`);
+    if (account.breBKey) parts.push(account.breBKey);
+  }
+  const label = parts.filter(Boolean).join(" · ");
   return account.active
     ? label
     : `${label} (${translations.receivingAccounts.inactive})`;
@@ -51,6 +65,9 @@ export default function ReceiptDetailsSection({
     defaults?.paymentMethod === "cash" ? "cash" : "transfer"
   );
   const isTransfer = paymentMethod === "transfer";
+  const [transferChannel, setTransferChannel] = useState<TransferChannel>(
+    defaults?.transferChannel === "bre_b" ? "bre_b" : "bank_transfer"
+  );
   const [accounts, setAccounts] = useState<ReceivingAccount[] | null>(null);
   const [accountId, setAccountId] = useState(
     defaults?.receivingAccountId ?? ""
@@ -116,33 +133,59 @@ export default function ReceiptDetailsSection({
           </div>
           {isTransfer && (
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="receivingAccountId">{t.receivingAccount}</Label>
+              <Label htmlFor="transferChannel">{t.transferChannel}</Label>
               <Select
-                name="receivingAccountId"
-                value={selectedAccountId}
-                onValueChange={setAccountId}
+                name="transferChannel"
+                value={transferChannel}
+                onValueChange={(value) =>
+                  setTransferChannel(value as TransferChannel)
+                }
                 required
                 disabled={disabled}
               >
-                <SelectTrigger id="receivingAccountId" className="w-full">
-                  <SelectValue placeholder={t.selectReceivingAccount} />
+                <SelectTrigger id="transferChannel" className="w-full">
+                  <SelectValue placeholder={t.transferChannel} />
                 </SelectTrigger>
                 <SelectContent>
-                  {accountOptions.map((account) => (
-                    <SelectItem key={account.id} value={account.id}>
-                      {formatAccountLabel(account)}
+                  {TRANSFER_CHANNELS.map((channel) => (
+                    <SelectItem key={channel} value={channel}>
+                      {t.transferChannels[channel]}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {accounts && accountOptions.length === 0 && (
-                <p className="text-muted-foreground text-sm">
-                  {t.noActiveAccounts}
-                </p>
-              )}
-              <FieldError messages={errors?.receivingAccountId} />
+              <FieldError messages={errors?.transferChannel} />
             </div>
           )}
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="receivingAccountId">
+              {isTransfer ? t.receivingAccount : t.cashReceiver}
+            </Label>
+            <Select
+              name="receivingAccountId"
+              value={selectedAccountId}
+              onValueChange={setAccountId}
+              required
+              disabled={disabled}
+            >
+              <SelectTrigger id="receivingAccountId" className="w-full">
+                <SelectValue placeholder={t.selectReceivingAccount} />
+              </SelectTrigger>
+              <SelectContent>
+                {accountOptions.map((account) => (
+                  <SelectItem key={account.id} value={account.id}>
+                    {formatAccountLabel(account, isTransfer)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {accounts && accountOptions.length === 0 && (
+              <p className="text-muted-foreground text-sm">
+                {t.noActiveAccounts}
+              </p>
+            )}
+            <FieldError messages={errors?.receivingAccountId} />
+          </div>
         </div>
       </fieldset>
 

@@ -52,6 +52,8 @@ describe("receiving accounts database", () => {
       breBKeyType: null,
       breBKey: null,
       holderName: null,
+      holderDocType: null,
+      holderDocNumber: null,
       active: true,
       createdAt: new Date(),
       updatedAt: new Date(),

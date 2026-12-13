@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import ReceivingAccountFields from "@/components/admin/ReceivingAccountFields";
+import { useKeepFormValues } from "@/hooks/useKeepFormValues";
 
 const t = translations.receivingAccounts;
 
@@ -34,6 +35,8 @@ export default function ReceivingAccountModal({
     initialState
   );
 
+  const handleSubmit = useKeepFormValues(formAction);
+
   useEffect(() => {
     if (state.success) onClose();
   }, [state, onClose]);
@@ -47,7 +50,7 @@ export default function ReceivingAccountModal({
 
         <form
           id="receiving-account-edit-form"
-          action={formAction}
+          onSubmit={handleSubmit}
           className="space-y-4"
         >
           <input type="hidden" name="id" value={account.id} />

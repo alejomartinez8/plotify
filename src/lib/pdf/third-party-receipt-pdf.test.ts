@@ -20,9 +20,13 @@ const data: ReceiptPdfData = {
   payerEmail: null,
   paymentMethod: "transfer",
   paymentReference: null,
+  transferChannel: "bank_transfer",
   receivingBank: "Bancolombia",
   accountLast4: "4321",
   receivingBreBKey: null,
+  receivingHolderName: "Sergio Alejandro Quintero Tobon",
+  receivingHolderDocType: "CC",
+  receivingHolderDocNumber: "8060571",
   workLocation: null,
   workDescription: null,
 };
@@ -36,6 +40,19 @@ describe("buildThirdPartyReceiptPdf", () => {
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);
     expect(doc.getTitle()).toContain("RT-2026-001");
+    // The receiver comes from the receiving account's holder
+    expect(doc.getAuthor()).toBe("SERGIO ALEJANDRO QUINTERO TOBON");
+  });
+
+  it("builds a Bre-B transfer receipt", async () => {
+    const bytes = await buildThirdPartyReceiptPdf({
+      ...data,
+      transferChannel: "bre_b",
+      accountLast4: null,
+      receivingBreBKey: "@parcelajalisco",
+    });
+    const doc = await PDFDocument.load(bytes);
+    expect(doc.getPageCount()).toBe(1);
   });
 });
 
