@@ -18,7 +18,7 @@ const validInput = {
   payerMunicipality: "Guarne",
   payerPhone: "+57 300 123 4567",
   payerEmail: "",
-  paymentMethod: "deposit",
+  paymentMethod: "transfer",
   paymentReference: "",
   receivingBank: "Bancolombia",
   accountLast4: "4321",
@@ -51,6 +51,31 @@ describe("document numbers", () => {
 });
 
 describe("ThirdPartyReceiptSchema", () => {
+  it("does not require bank fields for cash and clears them", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      paymentMethod: "cash",
+      receivingBank: "",
+      accountLast4: "",
+    });
+    expect(result.success).toBe(true);
+    expect(result.data?.receivingBank).toBeNull();
+    expect(result.data?.accountLast4).toBeNull();
+  });
+
+  it("requires bank and last 4 digits for transfers", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      paymentMethod: "transfer",
+      receivingBank: "",
+      accountLast4: "",
+    });
+    expect(result.success).toBe(false);
+    const errors = result.error?.flatten().fieldErrors;
+    expect(errors?.receivingBank).toBeDefined();
+    expect(errors?.accountLast4).toBeDefined();
+  });
+
   it("falls back to the fixed work location and description", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
@@ -89,7 +114,7 @@ describe("ThirdPartyReceiptSchema", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
       accountLast4: "12a4",
-      paymentMethod: "cash",
+      paymentMethod: "check",
     });
     const errors = result.error?.flatten().fieldErrors;
     expect(errors?.accountLast4).toBeDefined();

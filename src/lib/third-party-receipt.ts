@@ -89,11 +89,14 @@ export const ThirdPartyReceiptSchema = z
       message: t.errors.paymentMethodRequired,
     }),
     paymentReference: optionalText(100),
-    receivingBank: requiredText(100, t.errors.receivingBankRequired),
-    accountLast4: z.preprocess(
-      trimmed,
-      z.string().regex(/^\d{4}$/, t.errors.accountLast4Invalid)
-    ),
+    // Bank fields only apply to transfers (checked in superRefine)
+    receivingBank: optionalText(100),
+    accountLast4: z
+      .preprocess(
+        trimmed,
+        z.string().regex(/^(\d{4})?$/, t.errors.accountLast4Invalid)
+      )
+      .transform((value) => value || null),
     workLocation: optionalText(200).transform(
       (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
     ),
@@ -113,7 +116,28 @@ export const ThirdPartyReceiptSchema = z
         message: t.errors.docNumberInvalid,
       });
     }
-  });
+    if (data.paymentMethod === "transfer") {
+      if (!data.receivingBank) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["receivingBank"],
+          message: t.errors.receivingBankRequired,
+        });
+      }
+      if (!data.accountLast4) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["accountLast4"],
+          message: t.errors.accountLast4Invalid,
+        });
+      }
+    }
+  })
+  .transform((data) =>
+    data.paymentMethod === "cash"
+      ? { ...data, receivingBank: null, accountLast4: null }
+      : data
+  );
 
 export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
 

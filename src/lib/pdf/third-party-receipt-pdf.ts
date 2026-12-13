@@ -307,7 +307,7 @@ export async function buildThirdPartyReceiptPdf(
   left.field(p.amount, formatPesos(data.amount));
   left.field(p.amountInWords, amountInWordsCOP(data.amount).toUpperCase());
 
-  // Right column: 02 bank deposit and 03 destination
+  // Right column: 02 payment method and 03 destination
   const right = new Column(
     page,
     regular,
@@ -319,7 +319,7 @@ export async function buildThirdPartyReceiptPdf(
   right.heading(p.section2);
   const method = `${checkbox(data.paymentMethod === "transfer")} ${
     t.paymentMethods.transfer
-  }   ${checkbox(data.paymentMethod === "deposit")} ${t.paymentMethods.deposit}`;
+  }   ${checkbox(data.paymentMethod === "cash")} ${t.paymentMethods.cash}`;
   right.field(p.method, method);
   right.field(p.reference, data.paymentReference);
   right.fieldPair(

@@ -559,7 +559,7 @@ export const translations = {
       "Se precargan desde el lote. Al guardar se actualizan también en el lote.",
     lotPayerHint:
       "Tercero que suele hacer los aportes de este lote (puede ser distinto del propietario). Se usa para precargar el recibo DIAN.",
-    bankSection: "Abono bancario",
+    bankSection: "Forma de pago",
     destinationSection: "Destino autorizado",
     // Field labels
     docType: "Tipo de documento",
@@ -587,7 +587,7 @@ export const translations = {
     },
     paymentMethods: {
       transfer: "Transferencia",
-      deposit: "Consignación",
+      cash: "Efectivo",
     },
     statuses: {
       registered: "Registrado",
@@ -621,7 +621,8 @@ export const translations = {
       phoneInvalid: "Teléfono no válido (solo dígitos, 7 a 15)",
       emailInvalid: "Correo no válido",
       paymentMethodRequired: "Seleccione el medio de pago",
-      receivingBankRequired: "El banco receptor es obligatorio",
+      receivingBankRequired:
+        "El banco receptor es obligatorio para transferencias",
       accountLast4Invalid: "Ingrese exactamente 4 dígitos",
       receiptNotFound: "El aporte no tiene recibo de terceros",
       fileRequired: "Seleccione un archivo",
@@ -635,7 +636,7 @@ export const translations = {
       municipality: "Municipio",
       receptionDate: "Fecha de recepción",
       section1: "01 APORTANTE Y VALOR RECIBIDO",
-      section2: "02 REGISTRO DEL ABONO BANCARIO",
+      section2: "02 FORMA DE PAGO",
       section3: "03 DESTINO AUTORIZADO",
       section4: "04 CONSTANCIA DE RECIBO Y ADMINISTRACIÓN",
       payerName: "Nombre o razón social",
