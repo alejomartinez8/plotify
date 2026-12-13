@@ -75,7 +75,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
       {/* Desktop view - full info */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="hidden items-center gap-3 rounded-lg p-2 transition-colors hover:bg-gray-50 sm:flex"
+        className="hidden sm:flex items-center gap-3 hover:bg-gray-50 rounded-lg p-2 transition-colors"
       >
         {user.image ? (
           <Image
@@ -86,7 +86,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
             className="rounded-full"
           />
         ) : (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500 text-sm font-semibold text-white">
+          <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold text-sm">
             {getInitials()}
           </div>
         )}
@@ -95,7 +95,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
             <span className="text-sm font-medium">{user.name}</span>
             {userRole && (
               <span
-                className={`rounded-full px-2 py-0.5 text-xs ${getRoleBadge(userRole).className}`}
+                className={`text-xs px-2 py-0.5 rounded-full ${getRoleBadge(userRole).className}`}
               >
                 {getRoleBadge(userRole).label}
               </span>
@@ -113,7 +113,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
       {/* Mobile view - just avatar */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-gray-50 sm:hidden"
+        className="sm:hidden flex items-center gap-2 hover:bg-gray-50 rounded-lg p-1.5 transition-colors"
       >
         {user.image ? (
           <Image
@@ -124,7 +124,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
             className="rounded-full"
           />
         ) : (
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-500 text-xs font-semibold text-white">
+          <div className="w-9 h-9 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold text-xs">
             {getInitials()}
           </div>
         )}
@@ -137,14 +137,14 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
 
       {/* Dropdown menu */}
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-64 rounded-lg border border-gray-200 bg-white py-2 shadow-lg">
+        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
           {/* Mobile: Show user info in dropdown */}
-          <div className="border-b border-gray-100 px-4 py-3 sm:hidden">
-            <div className="mb-1 flex items-center gap-2">
+          <div className="sm:hidden px-4 py-3 border-b border-gray-100">
+            <div className="flex items-center gap-2 mb-1">
               <span className="text-sm font-medium">{user.name}</span>
               {userRole && (
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs ${
+                  className={`text-xs px-2 py-0.5 rounded-full ${
                     userRole === "admin"
                       ? "bg-purple-100 text-purple-700"
                       : "bg-blue-100 text-blue-700"
@@ -162,7 +162,7 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
           {/* Logout button */}
           <button
             onClick={handleSignOut}
-            className="flex w-full items-center gap-3 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50"
+            className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
           >
             <LogOut className="h-4 w-4" />
             {translations.auth.logout}

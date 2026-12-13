@@ -46,7 +46,9 @@ export default function IncomeView({
     action: ApprovalActionKind;
   } | null>(null);
   const [isApprovalLoading, setIsApprovalLoading] = useState(false);
-  const [historyTarget, setHistoryTarget] = useState<Contribution | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<Contribution | null>(
+    null
+  );
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -109,8 +111,9 @@ export default function IncomeView({
     if (!deletingContribution) return;
 
     try {
-      const { deleteContributionAction } =
-        await import("@/lib/actions/contribution-actions");
+      const { deleteContributionAction } = await import(
+        "@/lib/actions/contribution-actions"
+      );
       await deleteContributionAction(deletingContribution.id);
     } catch (error) {
       console.error("Error deleting contribution:", error);

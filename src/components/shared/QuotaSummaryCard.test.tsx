@@ -45,9 +45,9 @@ describe("QuotaSummaryCard", () => {
 
     render(<QuotaSummaryCard lotBalances={lotBalances} />);
 
-    expect(
-      screen.getByTestId("debt-by-category-maintenance")
-    ).toHaveTextContent(currencyMatcher(50000));
+    expect(screen.getByTestId("debt-by-category-maintenance")).toHaveTextContent(
+      currencyMatcher(50000)
+    );
     expect(screen.getByTestId("debt-by-category-works")).toHaveTextContent(
       currencyMatcher(35000)
     );

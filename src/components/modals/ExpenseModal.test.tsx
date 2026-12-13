@@ -15,10 +15,7 @@ vi.mock("@/lib/actions/expense-actions", () => ({
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(translations.labels.amount), "100");
-  await user.type(
-    screen.getByLabelText(translations.labels.date),
-    "2026-01-01"
-  );
+  await user.type(screen.getByLabelText(translations.labels.date), "2026-01-01");
 }
 
 describe("ExpenseModal", () => {

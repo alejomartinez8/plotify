@@ -61,9 +61,7 @@ export default function ApprovalHistoryModal({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            <DialogTitle>
-              {translations.titles.approvalHistoryTitle}
-            </DialogTitle>
+            <DialogTitle>{translations.titles.approvalHistoryTitle}</DialogTitle>
           </div>
         </DialogHeader>
 
@@ -94,7 +92,9 @@ export default function ApprovalHistoryModal({
                     <div className="text-muted-foreground text-xs">
                       {new Date(entry.createdAt).toLocaleString("es-CO")}
                     </div>
-                    {entry.note && <p className="mt-1 text-sm">{entry.note}</p>}
+                    {entry.note && (
+                      <p className="mt-1 text-sm">{entry.note}</p>
+                    )}
                   </div>
                 </li>
               );

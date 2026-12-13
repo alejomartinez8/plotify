@@ -2,7 +2,12 @@
 
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/Card";
 import { LogIn } from "lucide-react";
 import { translations } from "@/lib/translations";
 
@@ -14,7 +19,9 @@ export function LoginCard() {
   return (
     <Card className="mx-auto max-w-sm">
       <CardHeader>
-        <CardTitle className="text-2xl">{translations.auth.login}</CardTitle>
+        <CardTitle className="text-2xl">
+          {translations.auth.login}
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <Button onClick={handleGoogleSignIn} className="w-full gap-2">

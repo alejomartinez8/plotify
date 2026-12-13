@@ -7,12 +7,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import { LotDebtDetail } from "@/types/quotas.types";
 import { Contribution } from "@/types/contributions.types";
-import {
-  QuotaLineStatus,
-  formatCurrency,
-  formatDateForDisplay,
-  parseLocalDate,
-} from "@/lib/utils";
+import { QuotaLineStatus, formatCurrency, formatDateForDisplay, parseLocalDate } from "@/lib/utils";
 import { translations } from "@/lib/translations";
 
 const t = translations.whatsapp;
@@ -45,22 +40,16 @@ function generateLotReport(
   lines.push(`${t.lotReportLotPrefix} ${lotNumber}* — ${owner}`);
   lines.push(t.reportSeparator);
 
-  const maintenanceLines = quotaBreakdown.filter(
-    (q) => q.quotaType === "maintenance"
-  );
-  const worksLines = quotaBreakdown.filter(
-    (q) => q.quotaType === "works" || q.quotaType === "initial"
-  );
+  const maintenanceLines = quotaBreakdown.filter((q) => q.quotaType === "maintenance");
+  const worksLines = quotaBreakdown.filter((q) => q.quotaType === "works" || q.quotaType === "initial");
 
   if (maintenanceLines.length > 0) {
     lines.push(t.lotReportMaintenance);
     for (const q of maintenanceLines) {
       const icon =
-        q.status === "paid"
-          ? t.lotReportQuotaPaid
-          : q.status === "partial"
-            ? t.lotReportQuotaPartial
-            : t.lotReportQuotaOwed;
+        q.status === "paid" ? t.lotReportQuotaPaid :
+        q.status === "partial" ? t.lotReportQuotaPartial :
+        t.lotReportQuotaOwed;
       const suffix =
         q.status === "partial"
           ? ` (${formatCurrency(q.paidAmount)} / ${formatCurrency(q.amount)})`
@@ -74,11 +63,9 @@ function generateLotReport(
     lines.push(t.lotReportWorks);
     for (const q of worksLines) {
       const icon =
-        q.status === "paid"
-          ? t.lotReportQuotaPaid
-          : q.status === "partial"
-            ? t.lotReportQuotaPartial
-            : t.lotReportQuotaOwed;
+        q.status === "paid" ? t.lotReportQuotaPaid :
+        q.status === "partial" ? t.lotReportQuotaPartial :
+        t.lotReportQuotaOwed;
       const suffix =
         q.status === "partial"
           ? ` (${formatCurrency(q.paidAmount)} / ${formatCurrency(q.amount)})`
@@ -92,8 +79,8 @@ function generateLotReport(
 
   // Payments made section
   lines.push(t.lotReportPayments);
-  const sortedContributions = [...contributions].sort((a, b) =>
-    a.date.localeCompare(b.date)
+  const sortedContributions = [...contributions].sort(
+    (a, b) => a.date.localeCompare(b.date)
   );
 
   if (sortedContributions.length === 0) {
@@ -103,9 +90,7 @@ function generateLotReport(
       const date = formatDateForDisplay(c.date);
       const type = getPaymentTypeLabel(c.type);
       const amount = formatCurrency(c.amount);
-      lines.push(
-        `  ${t.lotReportDate} ${date} | [${type}] ${c.description} | ${amount}`
-      );
+      lines.push(`  ${t.lotReportDate} ${date} | [${type}] ${c.description} | ${amount}`);
     }
   }
   lines.push("");
@@ -113,9 +98,7 @@ function generateLotReport(
   lines.push(t.reportSeparator);
 
   if (debtDetail.outstandingBalance > 0) {
-    lines.push(
-      `${t.lotReportTotalOwed} ${formatCurrency(debtDetail.outstandingBalance)}`
-    );
+    lines.push(`${t.lotReportTotalOwed} ${formatCurrency(debtDetail.outstandingBalance)}`);
   } else {
     lines.push(t.lotReportCurrentStatus);
   }
@@ -145,7 +128,8 @@ export function filterReportByYear(
       (q) => q.quotaType !== "maintenance" || q.year === year
     ),
     contributions: contributions.filter(
-      (c) => c.type === "works" || parseLocalDate(c.date).getFullYear() === year
+      (c) =>
+        c.type === "works" || parseLocalDate(c.date).getFullYear() === year
     ),
   };
 }
@@ -166,13 +150,7 @@ export default function WhatsAppLotReportButton({
     : { quotaBreakdown, contributions };
 
   async function handleClick() {
-    const text = generateLotReport(
-      lotNumber,
-      owner,
-      debtDetail,
-      filtered.quotaBreakdown,
-      filtered.contributions
-    );
+    const text = generateLotReport(lotNumber, owner, debtDetail, filtered.quotaBreakdown, filtered.contributions);
     try {
       await navigator.clipboard.writeText(text);
       if (timeoutRef.current) clearTimeout(timeoutRef.current);

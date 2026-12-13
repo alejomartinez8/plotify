@@ -85,7 +85,9 @@ export default function UserManagement({
             required
           />
           {state.errors?.email && (
-            <div className="text-destructive text-sm">{state.errors.email}</div>
+            <div className="text-destructive text-sm">
+              {state.errors.email}
+            </div>
           )}
         </div>
         <div className="flex-1 space-y-2">
@@ -111,7 +113,9 @@ export default function UserManagement({
             </SelectContent>
           </Select>
           {state.errors?.role && (
-            <div className="text-destructive text-sm">{state.errors.role}</div>
+            <div className="text-destructive text-sm">
+              {state.errors.role}
+            </div>
           )}
         </div>
         <Button type="submit" className="h-9">

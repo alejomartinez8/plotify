@@ -9,26 +9,18 @@ import { translations } from "@/lib/translations";
 
 const t = translations.whatsapp;
 
-export function generateWhatsAppReport(
-  lotBalances: SimpleLotBalance[],
-  consolidatedBalance: number
-): string {
+export function generateWhatsAppReport(lotBalances: SimpleLotBalance[], consolidatedBalance: number): string {
   const today = formatDateForDisplay(new Date());
   const lines: string[] = [];
 
   const overdueCount = lotBalances.filter((l) => l.status === "overdue").length;
   const currentCount = lotBalances.filter((l) => l.status === "current").length;
-  const totalDebt = lotBalances.reduce(
-    (sum, l) => sum + l.outstandingBalance,
-    0
-  );
+  const totalDebt = lotBalances.reduce((sum, l) => sum + l.outstandingBalance, 0);
 
   lines.push(`${t.reportTitle} — ${today}`);
   lines.push(t.reportSeparator);
   lines.push(t.summaryTitle);
-  lines.push(
-    `${t.summaryTotalLots} ${lotBalances.length} · ${t.summaryOverdue} 🔴 ${overdueCount} · ${t.summaryCurrent} ✅ ${currentCount}`
-  );
+  lines.push(`${t.summaryTotalLots} ${lotBalances.length} · ${t.summaryOverdue} 🔴 ${overdueCount} · ${t.summaryCurrent} ✅ ${currentCount}`);
   lines.push(`${t.summaryDebt} ${formatCurrency(totalDebt)}`);
   lines.push(`${t.summaryCashBalance} ${formatCurrency(consolidatedBalance)}`);
   lines.push(t.reportSeparator);
@@ -37,14 +29,10 @@ export function generateWhatsAppReport(
 
   const debtors = [...lotBalances]
     .filter((l) => l.outstandingBalance > 0)
-    .sort((a, b) =>
-      a.lotNumber.localeCompare(b.lotNumber, undefined, { numeric: true })
-    );
+    .sort((a, b) => a.lotNumber.localeCompare(b.lotNumber, undefined, { numeric: true }));
 
   for (const lot of debtors) {
-    lines.push(
-      `🔴 ${t.lotPrefix} ${lot.lotNumber}* — ${lot.owner} — ${formatCurrency(lot.outstandingBalance)}`
-    );
+    lines.push(`🔴 ${t.lotPrefix} ${lot.lotNumber}* — ${lot.owner} — ${formatCurrency(lot.outstandingBalance)}`);
   }
 
   lines.push(t.reportSeparator);
@@ -60,10 +48,7 @@ interface WhatsAppReportButtonProps {
   consolidatedBalance: number;
 }
 
-export default function WhatsAppReportButton({
-  lotBalances,
-  consolidatedBalance,
-}: WhatsAppReportButtonProps) {
+export default function WhatsAppReportButton({ lotBalances, consolidatedBalance }: WhatsAppReportButtonProps) {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
