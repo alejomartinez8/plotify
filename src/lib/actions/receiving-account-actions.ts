@@ -13,8 +13,10 @@ import { logger } from "@/lib/logger";
 import { requireAdmin } from "@/lib/auth";
 import {
   ACCOUNT_TYPES,
+  BRE_B_KEY_TYPES,
   ReceivingAccount,
 } from "@/types/receiving-accounts.types";
+import { isValidBreBKey, normalizeBreBKey } from "@/lib/bre-b";
 import { checkAdminAccess } from "./helpers";
 
 const t = translations.receivingAccounts;
@@ -23,16 +25,28 @@ const ADMIN_REQUIRED = "Admin access required to manage receiving accounts";
 const trimmed = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
-const ReceivingAccountSchema = z.object({
+const ReceivingAccountFields = z.object({
   bankName: z.preprocess(
     trimmed,
     z.string().min(1, t.errors.bankNameRequired).max(100)
   ),
   accountType: z.enum(ACCOUNT_TYPES, { message: t.errors.accountTypeRequired }),
-  accountLast4: z.preprocess(
-    trimmed,
-    z.string().regex(/^\d{4}$/, t.errors.accountLast4Invalid)
-  ),
+  accountLast4: z
+    .preprocess(
+      trimmed,
+      z.string().regex(/^(\d{4})?$/, t.errors.accountLast4Invalid)
+    )
+    .transform((value) => value || null),
+  // "none" comes from the select when the account has no Bre-B key
+  breBKeyType: z
+    .preprocess(
+      (value) => (value === "none" ? "" : trimmed(value)),
+      z.union([z.literal(""), z.enum(BRE_B_KEY_TYPES)])
+    )
+    .transform((value) => value || null),
+  breBKey: z
+    .preprocess(trimmed, z.string().max(100))
+    .transform((value) => value || null),
   holderName: z
     .preprocess(trimmed, z.string().max(200))
     .transform((value) => value || null),
@@ -43,9 +57,69 @@ const ReceivingAccountSchema = z.object({
   ),
 });
 
-const UpdateReceivingAccountSchema = ReceivingAccountSchema.extend({
+type AccountFields = z.infer<typeof ReceivingAccountFields>;
+
+/**
+ * An account needs its last 4 digits, a Bre-B key, or both. The key is
+ * normalized and validated against its type.
+ */
+function refineAccount<T extends AccountFields>(data: T, ctx: z.RefinementCtx) {
+  if (!data.accountLast4 && !data.breBKey) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["accountLast4"],
+      message: t.errors.last4OrKeyRequired,
+    });
+  }
+  if (data.breBKey && !data.breBKeyType) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["breBKeyType"],
+      message: t.errors.breBKeyTypeRequired,
+    });
+  }
+  if (data.breBKeyType && !data.breBKey) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["breBKey"],
+      message: t.errors.breBKeyInvalid,
+    });
+  }
+}
+
+function normalizeAccount<T extends AccountFields>(data: T): T {
+  return data.breBKeyType && data.breBKey
+    ? { ...data, breBKey: normalizeBreBKey(data.breBKeyType, data.breBKey) }
+    : data;
+}
+
+function checkKeyFormat<T extends AccountFields>(
+  data: T,
+  ctx: z.RefinementCtx
+) {
+  if (
+    data.breBKeyType &&
+    data.breBKey &&
+    !isValidBreBKey(data.breBKeyType, data.breBKey)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["breBKey"],
+      message: t.errors.breBKeyInvalid,
+    });
+  }
+}
+
+const ReceivingAccountSchema = ReceivingAccountFields.superRefine(refineAccount)
+  .transform(normalizeAccount)
+  .superRefine(checkKeyFormat);
+
+const UpdateReceivingAccountSchema = ReceivingAccountFields.extend({
   id: z.string().min(1, translations.errors.required),
-});
+})
+  .superRefine(refineAccount)
+  .transform(normalizeAccount)
+  .superRefine(checkKeyFormat);
 
 export type ReceivingAccountState = {
   errors?: Partial<Record<string, string[]>>;
@@ -59,6 +133,8 @@ function readForm(formData: FormData) {
     bankName: formData.get("bankName"),
     accountType: formData.get("accountType"),
     accountLast4: formData.get("accountLast4"),
+    breBKeyType: formData.get("breBKeyType"),
+    breBKey: formData.get("breBKey"),
     holderName: formData.get("holderName"),
     active: formData.get("active"),
   };

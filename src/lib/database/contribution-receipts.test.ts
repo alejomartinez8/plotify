@@ -35,6 +35,7 @@ const receipt: ThirdPartyReceiptData = {
   receivingAccountId: "acc-1",
   receivingBank: "Bancolombia",
   accountLast4: "4321",
+  receivingBreBKey: "@parcelajalisco",
   workLocation: "Parcela Jalisco",
   workDescription: "Podas",
 };

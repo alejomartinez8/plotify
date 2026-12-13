@@ -62,6 +62,7 @@ model Contribution {
   receivingAccountId      String?
   receivingBank           String?
   accountLast4            String?
+  receivingBreBKey        String?
   workLocation            String?
   workDescription         String?
   thirdPartyReceiptNumber String?   @unique
@@ -168,7 +169,10 @@ model ReceivingAccount {
   id           String   @id @default(cuid())
   bankName     String
   accountType  String
-  accountLast4 String
+  accountLast4 String?
+  // Bre-B key (public): phone, email, document, alphanumeric or merchant code
+  breBKeyType  String?
+  breBKey      String?
   holderName   String?
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())

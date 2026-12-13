@@ -55,6 +55,7 @@ export async function GET(
       paymentReference: contribution.paymentReference ?? null,
       receivingBank: contribution.receivingBank ?? null,
       accountLast4: contribution.accountLast4 ?? null,
+      receivingBreBKey: contribution.receivingBreBKey ?? null,
       workLocation:
         contribution.workLocation || RECEIPT_WORK_DEFAULTS.workLocation,
       workDescription:

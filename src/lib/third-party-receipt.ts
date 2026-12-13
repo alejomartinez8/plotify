@@ -131,6 +131,7 @@ export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
 export type ThirdPartyReceiptData = ThirdPartyReceiptInput & {
   receivingBank: string | null;
   accountLast4: string | null;
+  receivingBreBKey: string | null;
 };
 
 /**
