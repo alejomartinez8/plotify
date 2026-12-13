@@ -9,6 +9,7 @@ import {
 import { translations } from "@/lib/translations";
 import { formatCurrency, formatDateForDisplay } from "@/lib/utils";
 import { docTypeLabel } from "@/lib/third-party-receipt";
+import { ReceivingAccount } from "@/types/receiving-accounts.types";
 import { exportReceiptsAction } from "@/lib/actions/third-party-receipt-actions";
 import { ExportButton } from "@/components/shared/ExportButton";
 import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
@@ -40,6 +41,8 @@ interface ReceiptsViewProps {
   from: string;
   to: string;
   status: ReceiptStatus | null;
+  accounts?: ReceivingAccount[];
+  receivingAccountId?: string | null;
   isRangeValid: boolean;
 }
 
@@ -48,6 +51,8 @@ export default function ReceiptsView({
   from,
   to,
   status,
+  accounts = [],
+  receivingAccountId = null,
   isRangeValid,
 }: ReceiptsViewProps) {
   const router = useRouter();
@@ -72,13 +77,15 @@ export default function ReceiptsView({
           <p className="text-muted-foreground text-sm">{t.pageSubtitle}</p>
         </div>
         <ExportButton
-          onExport={() => exportReceiptsAction({ from, to, status })}
+          onExport={() =>
+            exportReceiptsAction({ from, to, status, receivingAccountId })
+          }
         >
           {t.exportCsv}
         </ExportButton>
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-2">
           <Label htmlFor="from">{t.dateFrom}</Label>
           <Input
@@ -113,6 +120,32 @@ export default function ReceiptsView({
               {RECEIPT_STATUSES.map((s) => (
                 <SelectItem key={s} value={s}>
                   {t.statuses[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="account">{t.receivingAccount}</Label>
+          <Select
+            value={receivingAccountId ?? ALL}
+            onValueChange={(value) =>
+              updateParam("account", value === ALL ? null : value)
+            }
+          >
+            <SelectTrigger id="account" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>{t.allAccounts}</SelectItem>
+              {accounts.map((account) => (
+                <SelectItem key={account.id} value={account.id}>
+                  {account.bankName}
+                  {account.accountLast4
+                    ? ` ****${account.accountLast4}`
+                    : account.breBKey
+                      ? ` · ${account.breBKey}`
+                      : ""}
                 </SelectItem>
               ))}
             </SelectContent>

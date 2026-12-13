@@ -23,6 +23,7 @@ export type ReceiptActionResult = {
 
 function revalidateReceiptPages() {
   revalidatePath("/income");
+  revalidatePath("/accounts");
   revalidatePath("/accounts/receipts");
 }
 
@@ -115,6 +116,7 @@ const ExportFiltersSchema = z
     from: dateString,
     to: dateString,
     status: z.string().nullable().optional(),
+    receivingAccountId: z.string().min(1).nullable().optional(),
   })
   .refine((f) => !f.from || !f.to || f.from <= f.to, {
     message: t.errors.dateRangeInvalid,
@@ -125,6 +127,7 @@ export async function exportReceiptsAction(filters: {
   from?: string | null;
   to?: string | null;
   status?: string | null;
+  receivingAccountId?: string | null;
 }): Promise<{
   success: boolean;
   data?: string;
@@ -146,13 +149,14 @@ export async function exportReceiptsAction(filters: {
     return { success: false, error: t.errors.dateRangeInvalid };
   }
 
-  const { from, to, status } = validated.data;
+  const { from, to, status, receivingAccountId } = validated.data;
 
   try {
     const contributions = await getContributionsWithReceipts({
       from,
       to,
       status: isReceiptStatus(status) ? status : null,
+      receivingAccountId: receivingAccountId ?? null,
     });
 
     const csv = buildReceiptsCsv(

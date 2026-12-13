@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getContributionsWithReceipts } from "@/lib/database/contributions";
+import { getReceivingAccounts } from "@/lib/database/receiving-accounts";
 import { isReceiptStatus } from "@/lib/third-party-receipt";
 import ReceiptsView from "@/components/shared/ReceiptsView";
 import ErrorLayout from "@/components/layout/ErrorLayout";
@@ -36,13 +37,20 @@ export default async function ReceiptsPage({
   const from = readDate(params.from) ?? `${year}-01-01`;
   const to = readDate(params.to) ?? `${year}-12-31`;
   const status = isReceiptStatus(params.status) ? params.status : null;
+  const receivingAccountId =
+    typeof params.account === "string" && params.account
+      ? params.account
+      : null;
 
   let contributions: Awaited<ReturnType<typeof getContributionsWithReceipts>>;
+  let accounts: Awaited<ReturnType<typeof getReceivingAccounts>>;
   try {
-    contributions =
+    [contributions, accounts] = await Promise.all([
       from <= to
-        ? await getContributionsWithReceipts({ from, to, status })
-        : [];
+        ? getContributionsWithReceipts({ from, to, status, receivingAccountId })
+        : Promise.resolve([]),
+      getReceivingAccounts(),
+    ]);
   } catch (error) {
     return (
       <ErrorLayout
@@ -61,6 +69,8 @@ export default async function ReceiptsPage({
       from={from}
       to={to}
       status={status}
+      accounts={accounts}
+      receivingAccountId={receivingAccountId}
       isRangeValid={from <= to}
     />
   );

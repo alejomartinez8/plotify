@@ -137,7 +137,19 @@ describe("exportReceiptsAction", () => {
       from: "2026-01-01",
       to: "2026-12-31",
       status: "signed",
+      receivingAccountId: null,
     });
+  });
+
+  it("passes the account filter to the export", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetContributionsWithReceipts.mockResolvedValue([]);
+
+    await exportReceiptsAction({ receivingAccountId: "acc-1" });
+
+    expect(mockGetContributionsWithReceipts).toHaveBeenCalledWith(
+      expect.objectContaining({ receivingAccountId: "acc-1" })
+    );
   });
 
   it("rejects an inverted date range", async () => {

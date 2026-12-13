@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getReceivingAccountsWithTotals } from "@/lib/database/receiving-accounts";
+import { getReceiptsByAccount } from "@/lib/database/contributions";
 import ReceivingAccountManagement from "@/components/admin/ReceivingAccountManagement";
 import ErrorLayout from "@/components/layout/ErrorLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -20,8 +21,12 @@ export default async function AccountsPage() {
   }
 
   let accounts: Awaited<ReturnType<typeof getReceivingAccountsWithTotals>>;
+  let receiptsByAccount: Awaited<ReturnType<typeof getReceiptsByAccount>>;
   try {
-    accounts = await getReceivingAccountsWithTotals();
+    [accounts, receiptsByAccount] = await Promise.all([
+      getReceivingAccountsWithTotals(),
+      getReceiptsByAccount(),
+    ]);
   } catch (error) {
     return (
       <ErrorLayout
@@ -47,7 +52,10 @@ export default async function AccountsPage() {
           </p>
         </CardHeader>
         <CardContent>
-          <ReceivingAccountManagement accounts={accounts} />
+          <ReceivingAccountManagement
+            accounts={accounts}
+            receiptsByAccount={receiptsByAccount}
+          />
         </CardContent>
       </Card>
     </div>

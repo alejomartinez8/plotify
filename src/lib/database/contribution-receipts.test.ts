@@ -19,6 +19,7 @@ import {
   updateContribution,
   markReceiptSent,
   getContributionsWithReceipts,
+  getReceiptsByAccount,
 } from "./contributions";
 import type { ThirdPartyReceiptData } from "@/lib/third-party-receipt";
 
@@ -154,5 +155,45 @@ describe("getContributionsWithReceipts", () => {
       thirdPartyReceiptStatus: "signed",
       date: { gte: new Date(2026, 0, 1), lt: new Date(2026, 1, 1) },
     });
+  });
+});
+
+describe("getContributionsWithReceipts by account", () => {
+  it("keeps only transfers received in the account", async () => {
+    vi.mocked(prisma.contribution.findMany).mockResolvedValue([]);
+
+    await getContributionsWithReceipts({ receivingAccountId: "acc-1" });
+
+    const args = vi.mocked(prisma.contribution.findMany).mock.calls[0][0]!;
+    expect(args.where).toMatchObject({
+      receivingAccountId: "acc-1",
+      OR: [{ paymentMethod: null }, { paymentMethod: { not: "cash" } }],
+    });
+  });
+});
+
+describe("getReceiptsByAccount", () => {
+  it("groups receipts by receiving account", async () => {
+    const row = (id: number, receivingAccountId: string) =>
+      ({
+        id,
+        receivingAccountId,
+        date: new Date(2026, 2, id),
+        approvalStatus: "approved",
+        approvedAt: null,
+        thirdPartyReceiptNumber: `RT-2026-00${id}`,
+        lot: { id: "lot-1", lotNumber: "E2-1", owner: "Ana" },
+      }) as never;
+    vi.mocked(prisma.contribution.findMany).mockResolvedValue([
+      row(1, "acc-1"),
+      row(2, "acc-2"),
+      row(3, "acc-1"),
+    ]);
+
+    const grouped = await getReceiptsByAccount();
+
+    expect(grouped["acc-1"].map((c) => c.id)).toEqual([1, 3]);
+    expect(grouped["acc-2"].map((c) => c.id)).toEqual([2]);
+    expect(grouped["acc-1"][0].lot.lotNumber).toBe("E2-1");
   });
 });
