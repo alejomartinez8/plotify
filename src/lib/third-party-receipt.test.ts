@@ -1,0 +1,142 @@
+import { describe, it, expect } from "vitest";
+import {
+  formatReceiptNumber,
+  normalizeDocNumber,
+  isValidDocNumber,
+  shouldMarkAsSent,
+  ThirdPartyReceiptSchema,
+  LotPayerSchema,
+  buildReceiptsCsv,
+} from "./third-party-receipt";
+
+const validInput = {
+  payerDocType: "NIT",
+  payerDocNumber: "900.123.456-7",
+  payerName: "Constructora Ejemplo S.A.S.",
+  payerAddress: "Calle 1 # 2-3",
+  payerMunicipality: "Guarne",
+  payerPhone: "+57 300 123 4567",
+  payerEmail: "",
+  paymentMethod: "deposit",
+  paymentReference: "",
+  receivingBank: "Bancolombia",
+  accountLast4: "4321",
+  workLocation: "Vía interna",
+  workDescription: "Cunetas",
+};
+
+describe("formatReceiptNumber", () => {
+  it("pads the yearly consecutive", () => {
+    expect(formatReceiptNumber(2026, 1)).toBe("RT-2026-001");
+    expect(formatReceiptNumber(2026, 42)).toBe("RT-2026-042");
+    expect(formatReceiptNumber(2027, 1234)).toBe("RT-2027-1234");
+  });
+});
+
+describe("document numbers", () => {
+  it("strips dots and spaces", () => {
+    expect(normalizeDocNumber(" 8.060.571 ")).toBe("8060571");
+  });
+
+  it("validates per document type", () => {
+    expect(isValidDocNumber("CC", "8.060.571")).toBe(true);
+    expect(isValidDocNumber("CC", "AB123")).toBe(false);
+    expect(isValidDocNumber("NIT", "900123456-7")).toBe(true);
+    expect(isValidDocNumber("NIT", "900123456-77")).toBe(false);
+    expect(isValidDocNumber("CE", "E12345")).toBe(true);
+    expect(isValidDocNumber("PASSPORT", "ab12345")).toBe(true);
+    expect(isValidDocNumber("PASSPORT", "A1")).toBe(false);
+  });
+});
+
+describe("ThirdPartyReceiptSchema", () => {
+  it("normalizes and accepts valid data", () => {
+    const result = ThirdPartyReceiptSchema.safeParse(validInput);
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject({
+      payerDocNumber: "900123456-7",
+      payerPhone: "573001234567",
+      payerEmail: null,
+      paymentReference: null,
+    });
+  });
+
+  it("rejects a document number that does not match its type", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      payerDocType: "CC",
+      payerDocNumber: "ABC",
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.flatten().fieldErrors.payerDocNumber).toHaveLength(1);
+  });
+
+  it("requires exactly 4 account digits and a known payment method", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      accountLast4: "12a4",
+      paymentMethod: "cash",
+    });
+    const errors = result.error?.flatten().fieldErrors;
+    expect(errors?.accountLast4).toBeDefined();
+    expect(errors?.paymentMethod).toBeDefined();
+  });
+
+  it("validates optional email and phone only when present", () => {
+    const result = ThirdPartyReceiptSchema.safeParse({
+      ...validInput,
+      payerEmail: "not-an-email",
+      payerPhone: "12",
+    });
+    const errors = result.error?.flatten().fieldErrors;
+    expect(errors?.payerEmail).toBeDefined();
+    expect(errors?.payerPhone).toBeDefined();
+  });
+});
+
+describe("LotPayerSchema", () => {
+  it("accepts a lot without payer", () => {
+    const result = LotPayerSchema.safeParse({});
+    expect(result.success).toBe(true);
+    expect(result.data?.payerDocType).toBeNull();
+  });
+
+  it("requires the document type when a number is given", () => {
+    const result = LotPayerSchema.safeParse({ payerDocNumber: "123456" });
+    expect(result.error?.flatten().fieldErrors.payerDocType).toBeDefined();
+  });
+});
+
+describe("shouldMarkAsSent", () => {
+  it("only moves registered receipts", () => {
+    expect(shouldMarkAsSent("registered")).toBe(true);
+    expect(shouldMarkAsSent("receipt_sent")).toBe(false);
+    expect(shouldMarkAsSent("signed")).toBe(false);
+    expect(shouldMarkAsSent(null)).toBe(false);
+  });
+});
+
+describe("buildReceiptsCsv", () => {
+  it("writes a BOM, headers and escaped rows", () => {
+    const csv = buildReceiptsCsv([
+      {
+        date: "2026-03-01",
+        payerDocType: "CC",
+        payerDocNumber: "8060571",
+        payerName: 'Ana "La Jefa" Ruiz',
+        payerAddress: "Calle 1",
+        payerMunicipality: "Guarne",
+        amount: 350000,
+        lotNumber: "E2-1",
+        receiptNumber: "RT-2026-001",
+        status: "signed",
+      },
+    ]);
+    const [header, row] = csv.replace("﻿", "").split("\n");
+    expect(csv.startsWith("﻿")).toBe(true);
+    expect(header).toContain('"Tipo de documento"');
+    expect(row).toBe(
+      '"2026-03-01","C.C.","8060571","Ana ""La Jefa"" Ruiz","Calle 1","Guarne","350000","E2-1","RT-2026-001","Firmado"'
+    );
+  });
+});

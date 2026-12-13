@@ -20,6 +20,8 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import TypeBadge from "@/components/shared/TypeBadge";
 import ApprovalStatusBadge from "@/components/shared/ApprovalStatusBadge";
+import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
+import ReceiptActions from "@/components/shared/ReceiptActions";
 import {
   Table,
   TableBody,
@@ -337,6 +339,16 @@ export default function IncomeReceiptTable({
                           )}
                           <span>{contribution.receiptNumber || "—"}</span>
                         </div>
+                        {contribution.thirdPartyReceiptNumber && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs">
+                            <span className="font-medium">
+                              {contribution.thirdPartyReceiptNumber}
+                            </span>
+                            <ReceiptStatusBadge
+                              status={contribution.thirdPartyReceiptStatus}
+                            />
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="px-6 py-4">
                         <ApprovalStatusBadge status={contribution.approvalStatus} />
@@ -383,6 +395,10 @@ export default function IncomeReceiptTable({
                             )}
                             {isAdmin && (
                               <>
+                                <ReceiptActions
+                                  contribution={contribution}
+                                  lotNumber={lotInfo?.lotNumber}
+                                />
                                 <Button
                                   variant="ghost"
                                   size="sm"

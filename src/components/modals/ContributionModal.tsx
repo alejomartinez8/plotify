@@ -35,6 +35,8 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { FileUpload } from "@/components/ui/FileUpload";
+import PayerFieldsSection from "@/components/shared/PayerFieldsSection";
+import ReceiptDetailsSection from "@/components/shared/ReceiptDetailsSection";
 import { cn, formatDateForStorage } from "@/lib/utils";
 
 interface ContributionModalProps {
@@ -69,6 +71,15 @@ export default function ContributionModal({
   const { uploadReceipt, isUploading } = useReceiptUpload();
   const isLoading = isUploading || isPending || isSubmitting;
   const isLocked = contribution?.approvalStatus === "approved";
+  const [selectedLotId, setSelectedLotId] = useState<string>(
+    contribution?.lotId?.toString() || defaultLotId || ""
+  );
+  const selectedLot = lots.find((lot) => lot.id === selectedLotId);
+  // The receipt keeps its own payer snapshot; new contributions (and older
+  // ones without receipt data) are prefilled from the lot's default payer.
+  const payerDefaults = contribution?.payerDocNumber
+    ? contribution
+    : selectedLot;
 
   useEffect(() => {
     if (state?.success) {
@@ -131,7 +142,7 @@ export default function ContributionModal({
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {contribution
@@ -172,9 +183,8 @@ export default function ContributionModal({
             <Label htmlFor="lotId">{translations.labels.lot}</Label>
             <Select
               name="lotId"
-              defaultValue={
-                contribution?.lotId?.toString() || defaultLotId || ""
-              }
+              value={selectedLotId}
+              onValueChange={setSelectedLotId}
               required
               disabled={lotsLoading || isLoading}
             >
@@ -322,6 +332,35 @@ export default function ContributionModal({
               </div>
             )}
           </div>
+
+          <div className="border-t pt-4">
+            <h3 className="text-base font-semibold">
+              {translations.thirdPartyReceipt.sectionTitle}
+            </h3>
+            {contribution?.thirdPartyReceiptNumber && (
+              <p className="text-muted-foreground text-sm">
+                {translations.thirdPartyReceipt.receiptNumber}:{" "}
+                <span className="font-medium">
+                  {contribution.thirdPartyReceiptNumber}
+                </span>
+              </p>
+            )}
+          </div>
+
+          <PayerFieldsSection
+            key={payerDefaults === contribution ? "contribution" : selectedLotId}
+            defaults={payerDefaults}
+            errors={state.errors}
+            disabled={isLoading}
+            required={!contribution || !!contribution.thirdPartyReceiptNumber}
+            hint={translations.thirdPartyReceipt.payerSectionHint}
+          />
+
+          <ReceiptDetailsSection
+            defaults={contribution}
+            errors={state.errors}
+            disabled={isLoading}
+          />
 
           <FileUpload
             onFileSelect={setSelectedFile}

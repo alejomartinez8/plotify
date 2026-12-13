@@ -24,6 +24,13 @@ const lots: Lot[] = [
     initialWorksDebt: 0,
     stage: 1,
     maintenanceActiveFrom: null,
+    payerDocType: "CC",
+    payerDocNumber: "1037654321",
+    payerName: "Jane Doe",
+    payerAddress: "Lote A1",
+    payerMunicipality: "Guarne",
+    payerPhone: null,
+    payerEmail: null,
   },
 ];
 
@@ -32,6 +39,14 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(
     screen.getByLabelText(translations.labels.date),
     "2026-01-01"
+  );
+  await user.type(
+    screen.getByLabelText(translations.thirdPartyReceipt.receivingBank),
+    "Bancolombia"
+  );
+  await user.type(
+    screen.getByLabelText(translations.thirdPartyReceipt.accountLast4),
+    "4321"
   );
 }
 
@@ -69,6 +84,39 @@ describe("ContributionModal", () => {
       expect(createContributionAction).toHaveBeenCalledTimes(1);
     });
     expect(onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it("prefills the third-party data from the selected lot", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContributionModal
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        lots={lots}
+        defaultLotId="lot-1"
+      />
+    );
+
+    expect(
+      screen.getByLabelText(translations.thirdPartyReceipt.docNumber)
+    ).toHaveValue("1037654321");
+    expect(
+      screen.getByLabelText(translations.thirdPartyReceipt.municipality)
+    ).toHaveValue("Guarne");
+
+    await fillRequiredFields(user);
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+
+    await waitFor(() => {
+      expect(createContributionAction).toHaveBeenCalledTimes(1);
+    });
+    const formData = vi.mocked(createContributionAction).mock
+      .calls[0][1] as FormData;
+    expect(formData.get("payerDocType")).toBe("CC");
+    expect(formData.get("paymentMethod")).toBe("transfer");
+    expect(formData.get("accountLast4")).toBe("4321");
   });
 
   it("shows the processing state while the submission is in flight", async () => {

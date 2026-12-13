@@ -1,0 +1,285 @@
+import { z } from "zod";
+import { translations } from "@/lib/translations";
+import {
+  DOC_TYPES,
+  PAYMENT_METHODS,
+  RECEIPT_STATUSES,
+  DocType,
+  ReceiptStatus,
+  PayerFields,
+} from "@/types/third-party-receipt.types";
+
+const t = translations.thirdPartyReceipt;
+
+/** Receipt numbers look like RT-2026-001 (yearly consecutive). */
+export function formatReceiptNumber(year: number, sequence: number): string {
+  return `RT-${year}-${String(sequence).padStart(3, "0")}`;
+}
+
+/** Removes the dots and spaces people type in IDs ("8.060.571" → "8060571"). */
+export function normalizeDocNumber(value: string): string {
+  return value.replace(/[\s.]/g, "").toUpperCase();
+}
+
+const DOC_NUMBER_PATTERNS: Record<DocType, RegExp> = {
+  // Cédula de ciudadanía: digits only
+  CC: /^\d{3,10}$/,
+  // NIT with optional verification digit: 900123456-7
+  NIT: /^\d{6,10}(-\d)?$/,
+  // Cédula de extranjería and passport: alphanumeric
+  CE: /^[A-Z0-9]{3,15}$/,
+  PASSPORT: /^[A-Z0-9]{5,20}$/,
+};
+
+export function isValidDocNumber(docType: DocType, docNumber: string): boolean {
+  return DOC_NUMBER_PATTERNS[docType].test(normalizeDocNumber(docNumber));
+}
+
+export function isReceiptStatus(value: unknown): value is ReceiptStatus {
+  return (
+    typeof value === "string" &&
+    (RECEIPT_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+/** Only a freshly registered receipt moves to "sent" when it is shared. */
+export function shouldMarkAsSent(status: string | null | undefined): boolean {
+  return status === "registered";
+}
+
+const trimmed = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
+
+const requiredText = (max: number, message: string) =>
+  z.preprocess(trimmed, z.string().min(1, message).max(max));
+
+const optionalText = (max: number) =>
+  z
+    .preprocess(trimmed, z.string().max(max))
+    .transform((value) => value || null);
+
+/**
+ * Fields the contribution form sends for the third-party funds receipt.
+ * Every new contribution must carry them (DIAN evidence). No amount caps
+ * are enforced here: that control stays manual.
+ */
+export const ThirdPartyReceiptSchema = z
+  .object({
+    payerDocType: z.enum(DOC_TYPES, { message: t.errors.docTypeRequired }),
+    payerDocNumber: requiredText(20, t.errors.docNumberInvalid).transform(
+      normalizeDocNumber
+    ),
+    payerName: requiredText(200, t.errors.payerNameRequired),
+    payerAddress: requiredText(200, t.errors.addressRequired),
+    payerMunicipality: requiredText(100, t.errors.municipalityRequired),
+    payerPhone: z
+      .preprocess(
+        (value) => trimmed(value).replace(/[\s()+-]/g, ""),
+        z.string().regex(/^(\d{7,15})?$/, t.errors.phoneInvalid)
+      )
+      .transform((value) => value || null),
+    payerEmail: z
+      .preprocess(
+        trimmed,
+        z.union([z.literal(""), z.email(t.errors.emailInvalid)])
+      )
+      .transform((value) => value || null),
+    paymentMethod: z.enum(PAYMENT_METHODS, {
+      message: t.errors.paymentMethodRequired,
+    }),
+    paymentReference: optionalText(100),
+    receivingBank: requiredText(100, t.errors.receivingBankRequired),
+    accountLast4: z.preprocess(
+      trimmed,
+      z.string().regex(/^\d{4}$/, t.errors.accountLast4Invalid)
+    ),
+    workLocation: optionalText(200),
+    workDescription: optionalText(300),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.payerDocType &&
+      data.payerDocNumber &&
+      !isValidDocNumber(data.payerDocType, data.payerDocNumber)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payerDocNumber"],
+        message: t.errors.docNumberInvalid,
+      });
+    }
+  });
+
+export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
+
+/**
+ * Default payer stored on a lot. Every field is optional (lots can exist
+ * without one), but whatever is filled in must be valid.
+ */
+export const LotPayerSchema = z
+  .object({
+    payerDocType: z
+      .preprocess(trimmed, z.union([z.literal(""), z.enum(DOC_TYPES)]))
+      .transform((value) => value || null),
+    payerDocNumber: optionalText(20).transform((value) =>
+      value ? normalizeDocNumber(value) : null
+    ),
+    payerName: optionalText(200),
+    payerAddress: optionalText(200),
+    payerMunicipality: optionalText(100),
+    payerPhone: z
+      .preprocess(
+        (value) => trimmed(value).replace(/[\s()+-]/g, ""),
+        z.string().regex(/^(\d{7,15})?$/, t.errors.phoneInvalid)
+      )
+      .transform((value) => value || null),
+    payerEmail: z
+      .preprocess(
+        trimmed,
+        z.union([z.literal(""), z.email(t.errors.emailInvalid)])
+      )
+      .transform((value) => value || null),
+  })
+  .superRefine((data, ctx) => {
+    if (data.payerDocNumber && !data.payerDocType) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payerDocType"],
+        message: t.errors.docTypeRequired,
+      });
+    } else if (
+      data.payerDocType &&
+      data.payerDocNumber &&
+      !isValidDocNumber(data.payerDocType, data.payerDocNumber)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["payerDocNumber"],
+        message: t.errors.docNumberInvalid,
+      });
+    }
+  });
+
+export const PAYER_FORM_FIELDS = [
+  "payerDocType",
+  "payerDocNumber",
+  "payerName",
+  "payerAddress",
+  "payerMunicipality",
+  "payerPhone",
+  "payerEmail",
+] as const;
+
+export function readPayerFormData(
+  formData: FormData
+): Record<(typeof PAYER_FORM_FIELDS)[number], FormDataEntryValue | null> {
+  return Object.fromEntries(
+    PAYER_FORM_FIELDS.map((field) => [field, formData.get(field)])
+  ) as Record<(typeof PAYER_FORM_FIELDS)[number], FormDataEntryValue | null>;
+}
+
+export const THIRD_PARTY_FORM_FIELDS = [
+  "payerDocType",
+  "payerDocNumber",
+  "payerName",
+  "payerAddress",
+  "payerMunicipality",
+  "payerPhone",
+  "payerEmail",
+  "paymentMethod",
+  "paymentReference",
+  "receivingBank",
+  "accountLast4",
+  "workLocation",
+  "workDescription",
+] as const;
+
+export function readThirdPartyFormData(
+  formData: FormData
+): Record<(typeof THIRD_PARTY_FORM_FIELDS)[number], FormDataEntryValue | null> {
+  return Object.fromEntries(
+    THIRD_PARTY_FORM_FIELDS.map((field) => [field, formData.get(field)])
+  ) as Record<
+    (typeof THIRD_PARTY_FORM_FIELDS)[number],
+    FormDataEntryValue | null
+  >;
+}
+
+/** Whether the form carries any third-party data at all. */
+export function hasThirdPartyData(formData: FormData): boolean {
+  return THIRD_PARTY_FORM_FIELDS.some((field) => {
+    const value = formData.get(field);
+    return typeof value === "string" && value.trim() !== "";
+  });
+}
+
+export function pickPayerFields(data: ThirdPartyReceiptInput): PayerFields {
+  return {
+    payerDocType: data.payerDocType,
+    payerDocNumber: data.payerDocNumber,
+    payerName: data.payerName,
+    payerAddress: data.payerAddress,
+    payerMunicipality: data.payerMunicipality,
+    payerPhone: data.payerPhone,
+    payerEmail: data.payerEmail,
+  };
+}
+
+export function docTypeLabel(docType: string | null | undefined): string {
+  return docType && docType in t.docTypes
+    ? t.docTypes[docType as DocType]
+    : docType || "";
+}
+
+export function receiptStatusLabel(status: string | null | undefined): string {
+  return isReceiptStatus(status) ? t.statuses[status] : "";
+}
+
+export interface ReceiptCsvRow {
+  date: string;
+  payerDocType: string | null;
+  payerDocNumber: string | null;
+  payerName: string | null;
+  payerAddress: string | null;
+  payerMunicipality: string | null;
+  amount: number;
+  lotNumber: string;
+  receiptNumber: string | null;
+  status: string | null;
+}
+
+const csvCell = (value: string | number | null) =>
+  `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+/** CSV (with BOM so Excel reads accents) for the exógena 1647 report. */
+export function buildReceiptsCsv(rows: ReceiptCsvRow[]): string {
+  const headers = [
+    translations.labels.date,
+    t.docType,
+    t.docNumber,
+    t.payerName,
+    t.address,
+    t.municipality,
+    translations.labels.amount,
+    translations.labels.lot,
+    t.receiptNumber,
+    t.receiptStatus,
+  ];
+  const lines = rows.map((row) =>
+    [
+      row.date,
+      docTypeLabel(row.payerDocType),
+      row.payerDocNumber,
+      row.payerName,
+      row.payerAddress,
+      row.payerMunicipality,
+      row.amount,
+      row.lotNumber,
+      row.receiptNumber,
+      receiptStatusLabel(row.status),
+    ]
+      .map(csvCell)
+      .join(",")
+  );
+  return "﻿" + [headers.map(csvCell).join(","), ...lines].join("\n");
+}

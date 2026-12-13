@@ -11,6 +11,12 @@ import {
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
 import { checkAdminAccess } from "./helpers";
+import {
+  ThirdPartyReceiptSchema,
+  ThirdPartyReceiptInput,
+  readThirdPartyFormData,
+  hasThirdPartyData,
+} from "@/lib/third-party-receipt";
 
 const ContributionSchema = z.object({
   lotId: z.string().min(1, translations.errors.lotRequired),
@@ -32,17 +38,23 @@ const UpdateContribution = ContributionSchema.extend({
 });
 
 export type ContributionState = {
-  errors?: {
-    lotId?: string[];
-    type?: string[];
-    amount?: string[];
-    date?: string[];
-    description?: string[];
-    receiptNumber?: string[];
-  };
+  errors?: Partial<Record<string, string[]>>;
   message?: string | null;
   success?: boolean;
 };
+
+type ReceiptValidation =
+  | { success: true; data: ThirdPartyReceiptInput }
+  | { success: false; errors: Partial<Record<string, string[]>> };
+
+function validateReceipt(formData: FormData): ReceiptValidation {
+  const result = ThirdPartyReceiptSchema.safeParse(
+    readThirdPartyFormData(formData)
+  );
+  return result.success
+    ? { success: true, data: result.data }
+    : { success: false, errors: result.error.flatten().fieldErrors };
+}
 
 export async function createContributionAction(
   prevState: ContributionState,
@@ -69,20 +81,25 @@ export async function createContributionAction(
   };
 
   const validatedFields = CreateContribution.safeParse(rawData);
+  // Every new contribution needs its third-party receipt (DIAN evidence).
+  const receipt = validateReceipt(formData);
 
-  if (!validatedFields.success) {
+  if (!validatedFields.success || !receipt.success) {
+    const errors = {
+      ...(validatedFields.success
+        ? {}
+        : validatedFields.error.flatten().fieldErrors),
+      ...(receipt.success ? {} : receipt.errors),
+    };
     logger.error(
       "Contribution validation failed",
       new Error("Validation error"),
-      {
-        component: "createContributionAction",
-        errors: validatedFields.error.flatten().fieldErrors,
-      }
+      { component: "createContributionAction", errors }
     );
 
     actionTimer.end();
     return {
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors,
       message: `${translations.errors.missingFields}. Failed to create contribution.`,
       success: false,
     };
@@ -111,7 +128,7 @@ export async function createContributionAction(
       receiptFileId: receiptFileId || null,
       receiptFileUrl: receiptFileUrl || null,
       receiptFileName: receiptFileName || null,
-    });
+    }, receipt.data);
 
     if (!result) {
       logger.error(
@@ -141,6 +158,7 @@ export async function createContributionAction(
   }
 
   revalidatePath("/income");
+  revalidatePath("/receipts");
   revalidatePath("/");
   actionTimer.end();
 
@@ -204,6 +222,21 @@ export async function updateContributionAction(
   // Once approved, only lotId and description may change — amount/type/date
   // are certified by the Treasurer and locked for everyone, including Admin.
   // See docs/SPEC-TREASURER-ROLE.md, 7 and 8.
+  // Receipt data is required once the contribution has a receipt number,
+  // and optional (but validated) on contributions registered before.
+  let receiptData: ThirdPartyReceiptInput | undefined;
+  if (existing.thirdPartyReceiptNumber || hasThirdPartyData(formData)) {
+    const receipt = validateReceipt(formData);
+    if (!receipt.success) {
+      return {
+        errors: receipt.errors,
+        message: `${translations.errors.missingFields}. Failed to update contribution.`,
+        success: false,
+      };
+    }
+    receiptData = receipt.data;
+  }
+
   if (
     existing.approvalStatus === "approved" &&
     (amount !== existing.amount || type !== existing.type || date !== existing.date)
@@ -225,7 +258,7 @@ export async function updateContributionAction(
       receiptFileId: receiptFileId || null,
       receiptFileUrl: receiptFileUrl || null,
       receiptFileName: receiptFileName || null,
-    });
+    }, receiptData);
 
     if (!result) {
       return {
@@ -241,6 +274,7 @@ export async function updateContributionAction(
   }
 
   revalidatePath("/income");
+  revalidatePath("/receipts");
   revalidatePath("/");
   return { message: `${translations.messages.updated}.`, success: true };
 }
@@ -274,6 +308,7 @@ export async function deleteContributionAction(id: number) {
     }
 
     revalidatePath("/income");
+    revalidatePath("/receipts");
     revalidatePath("/");
     return { message: `${translations.messages.deleted}.`, success: true };
   } catch (error) {
