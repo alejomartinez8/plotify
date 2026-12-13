@@ -546,6 +546,123 @@ export const translations = {
     "NOV",
     "DIC",
   ],
+
+  // Third-party funds receipt (DIAN evidence, exógena format 1647)
+  thirdPartyReceipt: {
+    navTitle: "Recibos DIAN",
+    pageTitle: "Recibos de dineros de terceros",
+    pageSubtitle:
+      "Evidencia de cada aporte para la DIAN (exógena, formato 1647)",
+    sectionTitle: "Recibo de dineros de terceros (DIAN)",
+    payerSection: "Tercero (aportante)",
+    payerSectionHint:
+      "Se precargan desde el lote. Al guardar se actualizan también en el lote.",
+    lotPayerHint:
+      "Tercero que suele hacer los aportes de este lote (puede ser distinto del propietario). Se usa para precargar el recibo DIAN.",
+    bankSection: "Abono bancario",
+    destinationSection: "Destino autorizado",
+    // Field labels
+    docType: "Tipo de documento",
+    docNumber: "Número de documento",
+    payerName: "Nombre o razón social",
+    address: "Dirección",
+    municipality: "Municipio",
+    phone: "Teléfono",
+    email: "Correo",
+    paymentMethod: "Medio",
+    paymentReference: "Referencia",
+    receivingBank: "Banco receptor",
+    accountLast4: "Últimos 4 dígitos de la cuenta",
+    workLocation: "Lugar de la obra",
+    workDescription: "Trabajos de mantenimiento",
+    receiptNumber: "N.º recibo",
+    receiptStatus: "Estado del recibo",
+    signedReceipt: "Recibo firmado",
+    // Options
+    docTypes: {
+      CC: "C.C.",
+      NIT: "NIT",
+      CE: "C.E.",
+      PASSPORT: "Pasaporte",
+    },
+    paymentMethods: {
+      transfer: "Transferencia",
+      deposit: "Consignación",
+    },
+    statuses: {
+      registered: "Registrado",
+      receipt_sent: "Recibo enviado",
+      signed: "Firmado",
+    },
+    // Filters and summary
+    allStatuses: "Todos los estados",
+    dateFrom: "Desde",
+    dateTo: "Hasta",
+    totalCollected: "Total recaudado en el rango",
+    receiptsCount: "Recibos",
+    noReceipts: "No hay recibos para los filtros seleccionados",
+    // Actions
+    shareReceipt: "Descargar / compartir recibo",
+    uploadSigned: "Subir recibo firmado",
+    viewSigned: "Ver recibo firmado",
+    uploadSignedTitle: "Cargar recibo firmado",
+    uploadSignedHint:
+      "Foto o PDF del recibo firmado por el aportante. Al cargarlo el aporte queda en estado «Firmado».",
+    exportCsv: "Exportar CSV",
+    shareText: "Recibo de dineros de terceros",
+    // Errors
+    errors: {
+      docTypeRequired: "Seleccione el tipo de documento",
+      docNumberInvalid:
+        "Número de documento no válido para el tipo seleccionado",
+      payerNameRequired: "El nombre o razón social es obligatorio",
+      addressRequired: "La dirección es obligatoria",
+      municipalityRequired: "El municipio es obligatorio",
+      phoneInvalid: "Teléfono no válido (solo dígitos, 7 a 15)",
+      emailInvalid: "Correo no válido",
+      paymentMethodRequired: "Seleccione el medio de pago",
+      receivingBankRequired: "El banco receptor es obligatorio",
+      accountLast4Invalid: "Ingrese exactamente 4 dígitos",
+      receiptNotFound: "El aporte no tiene recibo de terceros",
+      fileRequired: "Seleccione un archivo",
+      shareFailed: "No se pudo generar el recibo",
+      dateRangeInvalid: "La fecha inicial debe ser anterior a la final",
+    },
+    // PDF content (fixed text from the signed template)
+    pdf: {
+      title: "RECIBO DE DINEROS DE TERCEROS N.º",
+      subtitle: "Recursos de terceros para obras de mantenimiento",
+      municipality: "Municipio",
+      receptionDate: "Fecha de recepción",
+      section1: "01 APORTANTE Y VALOR RECIBIDO",
+      section2: "02 REGISTRO DEL ABONO BANCARIO",
+      section3: "03 DESTINO AUTORIZADO",
+      section4: "04 CONSTANCIA DE RECIBO Y ADMINISTRACIÓN",
+      payerName: "Nombre o razón social",
+      docType: "Tipo de documento",
+      docNumber: "Número",
+      lot: "Casa o lote (si aplica)",
+      address: "Dirección",
+      phone: "Teléfono",
+      email: "Correo",
+      amount: "Valor en pesos colombianos (COP) $",
+      amountInWords: "Valor en letras",
+      method: "Medio",
+      reference: "Referencia",
+      bank: "Banco receptor",
+      last4: "Últimos 4 dígitos de la cuenta",
+      workLocation: "Lugar de la obra",
+      workDescription: "Trabajos de mantenimiento",
+      receiverSignatureCaption: "Firma de quien recibe",
+      payerSignatureTitle: "FIRMA DEL APORTANTE",
+      payerSignatureCaption: "Nombre e identificación indicados arriba",
+      // Fixed legal text, identical to the signed template
+      constancyParagraph1:
+        "Yo, SERGIO ALEJANDRO QUINTERO TOBON, identificado con C.C. 8.060.571, dejo constancia de que recibí en mi cuenta bancaria personal el valor indicado, entregado por el aportante para administrar por cuenta de terceros y destinar exclusivamente a las obras descritas en este recibo.",
+      constancyParagraph2:
+        "Estos recursos pertenecen a terceros. No corresponden a honorarios ni a un pago por mis servicios. Me comprometo a conservar los comprobantes, rendir cuentas de los gastos y dar al saldo restante el destino que los aportantes autoricen por escrito.",
+    },
+  },
 };
 
 // Type definitions for better TypeScript support

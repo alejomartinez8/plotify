@@ -1,8 +1,18 @@
-import type { Contribution as PrismaContribution } from "@prisma/client";
+import type {
+  Contribution as PrismaContribution,
+  Lot as PrismaLot,
+  Prisma,
+} from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { Contribution, ContributionType } from "@/types/contributions.types";
 import { ApprovalStatus } from "@/types/approvals.types";
-import { formatDateForStorage } from "@/lib/utils";
+import { ReceiptStatus } from "@/types/third-party-receipt.types";
+import { formatDateForStorage, parseLocalDate } from "@/lib/utils";
+import {
+  formatReceiptNumber,
+  pickPayerFields,
+  ThirdPartyReceiptInput,
+} from "@/lib/third-party-receipt";
 
 export function toContribution(contribution: PrismaContribution): Contribution {
   return {
@@ -13,7 +23,53 @@ export function toContribution(contribution: PrismaContribution): Contribution {
     approvedAt: contribution.approvedAt
       ? contribution.approvedAt.toISOString()
       : null,
+    signedReceiptAt: contribution.signedReceiptAt
+      ? contribution.signedReceiptAt.toISOString()
+      : null,
   };
+}
+
+/**
+ * Reserves the next third-party receipt number for the given year inside a
+ * transaction, so two contributions can never share a number.
+ */
+async function nextReceiptNumber(
+  tx: Prisma.TransactionClient,
+  year: number
+): Promise<string> {
+  const sequence = await tx.receiptSequence.upsert({
+    where: { year },
+    create: { year, lastNumber: 1 },
+    update: { lastNumber: { increment: 1 } },
+  });
+  return formatReceiptNumber(year, sequence.lastNumber);
+}
+
+/**
+ * Stores the receipt fields on the contribution and refreshes the lot's
+ * default payer, so the next contribution of the lot is prefilled.
+ */
+async function saveReceiptData(
+  tx: Prisma.TransactionClient,
+  contributionId: number,
+  lotId: string,
+  receipt: ThirdPartyReceiptInput,
+  receiptNumber: string | null
+): Promise<PrismaContribution> {
+  await tx.lot.update({
+    where: { id: lotId },
+    data: pickPayerFields(receipt),
+  });
+  return tx.contribution.update({
+    where: { id: contributionId },
+    data: {
+      ...receipt,
+      ...(receiptNumber && {
+        thirdPartyReceiptNumber: receiptNumber,
+        thirdPartyReceiptStatus: "registered",
+      }),
+    },
+  });
 }
 
 /**
@@ -76,31 +132,42 @@ export async function getContributionById(
  *   receiptNumber: "REC-001"
  * });
  */
-export async function createContribution(data: {
-  lotId: string;
-  type: string;
-  amount: number;
-  date: string;
-  description: string;
-  receiptNumber?: string | null;
-  receiptFileId?: string | null;
-  receiptFileUrl?: string | null;
-  receiptFileName?: string | null;
-}): Promise<Contribution | null> {
+export async function createContribution(
+  data: {
+    lotId: string;
+    type: string;
+    amount: number;
+    date: string;
+    description: string;
+    receiptNumber?: string | null;
+    receiptFileId?: string | null;
+    receiptFileUrl?: string | null;
+    receiptFileName?: string | null;
+  },
+  receipt?: ThirdPartyReceiptInput
+): Promise<Contribution | null> {
   try {
-    let date: Date;
-    if (data.date.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const [year, month, day] = data.date.split("-").map(Number);
-      date = new Date(year, month - 1, day);
-    } else {
-      date = new Date(data.date);
+    const date = parseLocalDate(data.date);
+
+    if (!receipt) {
+      const contribution = await prisma.contribution.create({
+        data: { ...data, date },
+      });
+      return toContribution(contribution);
     }
 
-    const contribution = await prisma.contribution.create({
-      data: {
-        ...data,
-        date,
-      },
+    const contribution = await prisma.$transaction(async (tx) => {
+      const created = await tx.contribution.create({
+        data: { ...data, date },
+      });
+      const receiptNumber = await nextReceiptNumber(tx, date.getFullYear());
+      return saveReceiptData(
+        tx,
+        created.id,
+        data.lotId,
+        receipt,
+        receiptNumber
+      );
     });
     return toContribution(contribution);
   } catch (error) {
@@ -134,21 +201,34 @@ export async function updateContribution(
     receiptFileId?: string | null;
     receiptFileUrl?: string | null;
     receiptFileName?: string | null;
-  }
+  },
+  receipt?: ThirdPartyReceiptInput
 ): Promise<Contribution | null> {
   try {
     const updateData: Record<string, unknown> = { ...data };
     if (data.date) {
-      if (data.date.match(/^\d{4}-\d{2}-\d{2}$/)) {
-        const [year, month, day] = data.date.split("-").map(Number);
-        updateData.date = new Date(year, month - 1, day);
-      } else {
-        updateData.date = new Date(data.date);
-      }
+      updateData.date = parseLocalDate(data.date);
     }
-    const contribution = await prisma.contribution.update({
-      where: { id },
-      data: updateData,
+
+    if (!receipt) {
+      const contribution = await prisma.contribution.update({
+        where: { id },
+        data: updateData,
+      });
+      return toContribution(contribution);
+    }
+
+    // Contributions registered before receipts existed get their number
+    // the first time the admin fills in the receipt data.
+    const contribution = await prisma.$transaction(async (tx) => {
+      const updated = await tx.contribution.update({
+        where: { id },
+        data: updateData,
+      });
+      const receiptNumber = updated.thirdPartyReceiptNumber
+        ? null
+        : await nextReceiptNumber(tx, updated.date.getFullYear());
+      return saveReceiptData(tx, id, updated.lotId, receipt, receiptNumber);
     });
     return toContribution(contribution);
   } catch (error) {
@@ -333,4 +413,93 @@ export async function getIncomeByType(type: ContributionType): Promise<number> {
     console.error(`Error calculating income for type ${type}:`, error);
     return 0;
   }
+}
+
+/**
+ * Moves a receipt from "registered" to "receipt_sent" after it is shared.
+ * A receipt that is already sent or signed is left untouched.
+ *
+ * @returns true when the status changed
+ */
+export async function markReceiptSent(id: number): Promise<boolean> {
+  const result = await prisma.contribution.updateMany({
+    where: { id, thirdPartyReceiptStatus: "registered" },
+    data: { thirdPartyReceiptStatus: "receipt_sent" },
+  });
+  return result.count > 0;
+}
+
+/**
+ * Stores the receipt signed by the payer (photo or PDF) and marks the
+ * contribution as "signed".
+ */
+export async function attachSignedReceipt(
+  id: number,
+  file: { fileId: string; fileUrl: string; fileName: string }
+): Promise<Contribution> {
+  const contribution = await prisma.contribution.update({
+    where: { id },
+    data: {
+      signedReceiptFileId: file.fileId,
+      signedReceiptFileUrl: file.fileUrl,
+      signedReceiptFileName: file.fileName,
+      signedReceiptAt: new Date(),
+      thirdPartyReceiptStatus: "signed",
+    },
+  });
+  return toContribution(contribution);
+}
+
+export interface ReceiptFilters {
+  from?: string | null;
+  to?: string | null;
+  status?: ReceiptStatus | null;
+}
+
+export type ContributionWithLot = Contribution & {
+  lot: Pick<PrismaLot, "id" | "lotNumber" | "owner">;
+};
+
+/**
+ * Contributions that carry a third-party receipt, filtered by reception
+ * date range (inclusive) and receipt status. Newest first.
+ */
+export async function getContributionsWithReceipts(
+  filters: ReceiptFilters = {}
+): Promise<ContributionWithLot[]> {
+  const date: Prisma.DateTimeFilter = {};
+  if (filters.from) date.gte = parseLocalDate(filters.from);
+  if (filters.to) {
+    const to = parseLocalDate(filters.to);
+    to.setDate(to.getDate() + 1);
+    date.lt = to;
+  }
+
+  const contributions = await prisma.contribution.findMany({
+    where: {
+      thirdPartyReceiptNumber: { not: null },
+      ...(filters.status && { thirdPartyReceiptStatus: filters.status }),
+      ...((filters.from || filters.to) && { date }),
+    },
+    include: { lot: { select: { id: true, lotNumber: true, owner: true } } },
+    orderBy: [{ date: "desc" }, { id: "desc" }],
+  });
+
+  return contributions.map(({ lot, ...contribution }) => ({
+    ...toContribution(contribution),
+    lot,
+  }));
+}
+
+/** A single contribution with its lot, for rendering the receipt PDF. */
+export async function getContributionWithLot(
+  id: number
+): Promise<ContributionWithLot | null> {
+  const contribution = await prisma.contribution.findUnique({
+    where: { id },
+    include: { lot: { select: { id: true, lotNumber: true, owner: true } } },
+  });
+  if (!contribution) return null;
+  const { lot, ...rest } = contribution;
+  return { ...toContribution(rest), lot };
 }

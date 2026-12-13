@@ -27,6 +27,22 @@ import {
 } from "./contribution-actions";
 import { translations } from "@/lib/translations";
 
+const VALID_RECEIPT_FIELDS: Record<string, string> = {
+  payerDocType: "CC",
+  payerDocNumber: "8.060.571",
+  payerName: "Jane Doe",
+  payerAddress: "Lote 1",
+  payerMunicipality: "Guarne",
+  payerPhone: "",
+  payerEmail: "",
+  paymentMethod: "transfer",
+  paymentReference: "M123",
+  receivingBank: "Bancolombia",
+  accountLast4: "4321",
+  workLocation: "",
+  workDescription: "",
+};
+
 function makeFormData(overrides: Record<string, string> = {}): FormData {
   const formData = new FormData();
   formData.set("lotId", overrides.lotId ?? "lot-1");
@@ -35,6 +51,9 @@ function makeFormData(overrides: Record<string, string> = {}): FormData {
   formData.set("date", overrides.date ?? "2026-01-15");
   formData.set("description", overrides.description ?? "");
   formData.set("receiptNumber", overrides.receiptNumber ?? "");
+  for (const [key, value] of Object.entries(VALID_RECEIPT_FIELDS)) {
+    formData.set(key, value);
+  }
   for (const [key, value] of Object.entries(overrides)) {
     formData.set(key, value);
   }
@@ -74,8 +93,47 @@ describe("createContributionAction", () => {
         lotId: "lot-1",
         type: "maintenance",
         amount: 5000,
+      }),
+      expect.objectContaining({
+        payerDocType: "CC",
+        payerDocNumber: "8060571",
+        paymentMethod: "transfer",
+        accountLast4: "4321",
+        payerEmail: null,
+        workLocation: null,
       })
     );
+  });
+
+  it("requires the third-party receipt data on every new contribution", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({
+        payerDocNumber: "",
+        receivingBank: "",
+        accountLast4: "12",
+      })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.payerDocNumber).toBeDefined();
+    expect(result.errors?.receivingBank).toBeDefined();
+    expect(result.errors?.accountLast4).toBeDefined();
+    expect(mockCreateContribution).not.toHaveBeenCalled();
+  });
+
+  it("does not cap the amount (that control is manual)", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockCreateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ amount: "950000000" })
+    );
+
+    expect(result.success).toBe(true);
   });
 
   it("does not create when admin access is denied", async () => {
@@ -180,6 +238,43 @@ describe("updateContributionAction", () => {
 
     expect(result.success).toBe(true);
     expect(mockUpdateContribution).toHaveBeenCalled();
+  });
+
+  it("lets older contributions without receipt be edited without it", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetContributionById.mockResolvedValue(makeExistingContribution());
+    mockUpdateContribution.mockResolvedValue({ id: 1 });
+
+    const formData = makeFormData({ id: "1" });
+    for (const key of Object.keys(VALID_RECEIPT_FIELDS)) formData.delete(key);
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      formData
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockUpdateContribution).toHaveBeenCalledWith(
+      1,
+      expect.any(Object),
+      undefined
+    );
+  });
+
+  it("requires receipt data once the contribution has a receipt number", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({ thirdPartyReceiptNumber: "RT-2026-001" })
+    );
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ id: "1", payerName: "" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.payerName).toBeDefined();
+    expect(mockUpdateContribution).not.toHaveBeenCalled();
   });
 
   it("reports failure when the contribution does not exist", async () => {

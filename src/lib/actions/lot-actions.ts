@@ -9,6 +9,7 @@ import { logger } from "@/lib/logger";
 import { getVisibleLotIds } from "@/lib/auth";
 import { filterVisibleLots } from "@/lib/data-visibility";
 import { checkAdminAccess } from "./helpers";
+import { LotPayerSchema, readPayerFormData } from "@/lib/third-party-receipt";
 
 function isDuplicateLotNumberError(error: unknown): boolean {
   return (
@@ -52,15 +53,7 @@ const UpdateInitialDebt = z.object({
 });
 
 export type State = {
-  errors?: {
-    lotNumber?: string[];
-    owner?: string[];
-    ownerEmail?: string[];
-    whatsappPhone?: string[];
-    lotId?: string[];
-    initialWorksDebt?: string[];
-    stage?: string[];
-  };
+  errors?: Partial<Record<string, string[]>>;
   message?: string | null;
   success?: boolean;
 };
@@ -90,16 +83,23 @@ export async function createLotAction(
   };
 
   const validatedFields = CreateLot.safeParse(rawData);
+  const payer = LotPayerSchema.safeParse(readPayerFormData(formData));
 
-  if (!validatedFields.success) {
+  if (!validatedFields.success || !payer.success) {
+    const errors = {
+      ...(validatedFields.success
+        ? {}
+        : validatedFields.error.flatten().fieldErrors),
+      ...(payer.success ? {} : payer.error.flatten().fieldErrors),
+    };
     logger.error("Lot validation failed", new Error("Validation error"), {
       component: "createLotAction",
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors,
     });
 
     actionTimer.end();
     return {
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors,
       message: `${translations.errors.missingFields}. Failed to create lot.`,
       success: false,
     };
@@ -124,6 +124,7 @@ export async function createLotAction(
       initialWorksDebt,
       stage,
       maintenanceActiveFrom,
+      ...payer.data,
     });
   } catch (error) {
     const errorInstance =
@@ -180,20 +181,27 @@ export async function updateLotAction(
   };
 
   const validatedFields = UpdateLot.safeParse(rawData);
+  const payer = LotPayerSchema.safeParse(readPayerFormData(formData));
 
-  if (!validatedFields.success) {
+  if (!validatedFields.success || !payer.success) {
+    const errors = {
+      ...(validatedFields.success
+        ? {}
+        : validatedFields.error.flatten().fieldErrors),
+      ...(payer.success ? {} : payer.error.flatten().fieldErrors),
+    };
     logger.error(
       "Lot update validation failed",
       new Error("Validation error"),
       {
         component: "updateLotAction",
-        errors: validatedFields.error.flatten().fieldErrors,
+        errors,
       }
     );
 
     actionTimer.end();
     return {
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors,
       message: `${translations.errors.missingFields}. Failed to update lot.`,
       success: false,
     };
@@ -219,6 +227,7 @@ export async function updateLotAction(
       initialWorksDebt,
       stage,
       maintenanceActiveFrom,
+      ...payer.data,
     });
   } catch (error) {
     const errorInstance =

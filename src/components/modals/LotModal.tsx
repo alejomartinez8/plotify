@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { cn } from "@/lib/utils";
+import PayerFieldsSection from "@/components/shared/PayerFieldsSection";
 
 interface LotModalProps {
   lot?: Lot | null;
@@ -63,6 +64,14 @@ export default function LotModal({ onClose, lot, onSuccess }: LotModalProps) {
         stage: parseInt(formData.get("stage") as string) || 1,
         maintenanceActiveFrom:
           (formData.get("maintenanceActiveFrom") as string) || null,
+        payerDocType: (formData.get("payerDocType") as string) || null,
+        payerDocNumber: (formData.get("payerDocNumber") as string) || null,
+        payerName: (formData.get("payerName") as string) || null,
+        payerAddress: (formData.get("payerAddress") as string) || null,
+        payerMunicipality:
+          (formData.get("payerMunicipality") as string) || null,
+        payerPhone: (formData.get("payerPhone") as string) || null,
+        payerEmail: (formData.get("payerEmail") as string) || null,
       };
       formAction(formData);
     });
@@ -70,7 +79,7 @@ export default function LotModal({ onClose, lot, onSuccess }: LotModalProps) {
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {lot ? translations.titles.editLot : translations.titles.newLot}
@@ -235,6 +244,13 @@ export default function LotModal({ onClose, lot, onSuccess }: LotModalProps) {
               mantenimiento. Déjalo vacío si cuenta desde el inicio.
             </p>
           </div>
+
+          <PayerFieldsSection
+            defaults={lot}
+            errors={state.errors}
+            disabled={isPending}
+            hint={translations.thirdPartyReceipt.lotPayerHint}
+          />
         </form>
         <DialogFooter>
           <Button

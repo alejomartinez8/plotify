@@ -168,6 +168,23 @@
   (import previously only required authentication); `getLotsAction`
   scoped to visible lots; receipt delete API route requires admin
 
+### ✅ Phase 11: DIAN Third-Party Funds Receipts - COMPLETED _(2026-12-13)_
+
+> **Business Context**: Contributions are received in the administrator's personal account as third-party funds. Each one needs a receipt signed by the payer as DIAN evidence and is reported in exógena (format 1647). Lots never log in: the admin registers everything and shares the receipt over WhatsApp.
+
+- ✅ **Lot default payer** - Document type (C.C., NIT, C.E., passport), number, name, address, municipality, phone, email; may differ from the owner
+- ✅ **Receipt data on every new contribution** - Payer snapshot, payment method, reference, receiving bank, last 4 digits, work location and description (validated with Zod; no amount caps)
+- ✅ **Yearly consecutive** - `RT-YYYY-NNN`, reserved in a transaction (`receipt_sequences` table)
+- ✅ **Receipt PDF** - Half-letter landscape, generated with pdf-lib at `/api/contributions/[id]/receipt`; amount in words (`number-to-words.ts`); fixed statement text from the signed template
+- ✅ **Status flow** - registered → receipt sent (on share/download) → signed (on signed receipt upload to Drive)
+- ✅ **Receipts page** (`/receipts`, admin) - Date range + status filters, total collected, CSV export for format 1647
+- ✅ **Additive migration** - `20261213000000_add_third_party_receipts` (no data dropped)
+
+#### 📋 Follow-ups
+
+- [ ] Add receipt actions (share / upload signed) to the lot detail view
+- [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
+
 ### ✅ Bug Fixes
 
 - ✅ **WhatsApp lot report drops works quotas** _(2026-09-24)_: the

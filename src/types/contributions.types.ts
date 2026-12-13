@@ -1,8 +1,10 @@
 import { ApprovalFields } from "@/types/approvals.types";
+import { ThirdPartyReceiptFields } from "@/types/third-party-receipt.types";
 
 export type ContributionType = "maintenance" | "works" | "others";
 
-export interface Contribution extends ApprovalFields {
+export interface Contribution
+  extends ApprovalFields, Partial<ThirdPartyReceiptFields> {
   id: number;
   lotId: string | number;
   type: ContributionType;

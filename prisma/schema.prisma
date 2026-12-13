@@ -8,15 +8,24 @@ datasource db {
 }
 
 model Lot {
-  id                      String                   @id @default(uuid())
-  lotNumber               String                   @unique
-  owner                   String
-  ownerEmail              String?
-  whatsappPhone           String?
-  initialWorksDebt        Int                      @default(0)
-  stage                   Int                      @default(1)
-  maintenanceActiveFrom   DateTime?
-  contributions           Contribution[]
+  id                    String         @id @default(uuid())
+  lotNumber             String         @unique
+  owner                 String
+  ownerEmail            String?
+  whatsappPhone         String?
+  initialWorksDebt      Int            @default(0)
+  stage                 Int            @default(1)
+  maintenanceActiveFrom DateTime?
+  // Third party (payer) that usually makes this lot's contributions. Used
+  // to prefill the DIAN third-party funds receipt; may differ from `owner`.
+  payerDocType          String?
+  payerDocNumber        String?
+  payerName             String?
+  payerAddress          String?
+  payerMunicipality     String?
+  payerPhone            String?
+  payerEmail            String?
+  contributions         Contribution[]
 
   @@map("lots")
 }
@@ -36,8 +45,33 @@ model Contribution {
   approvalNote    String?
   approvedBy      String?
   approvedAt      DateTime?
-  lot             Lot       @relation(fields: [lotId], references: [id])
 
+  // Third-party funds receipt (DIAN evidence, exógena format 1647).
+  // Payer data is a snapshot taken when the contribution is saved, so an
+  // issued receipt does not change if the lot's payer data is edited later.
+  payerDocType            String?
+  payerDocNumber          String?
+  payerName               String?
+  payerAddress            String?
+  payerMunicipality       String?
+  payerPhone              String?
+  payerEmail              String?
+  paymentMethod           String?
+  paymentReference        String?
+  receivingBank           String?
+  accountLast4            String?
+  workLocation            String?
+  workDescription         String?
+  thirdPartyReceiptNumber String?   @unique
+  thirdPartyReceiptStatus String?
+  signedReceiptFileId     String?
+  signedReceiptFileUrl    String?
+  signedReceiptFileName   String?
+  signedReceiptAt         DateTime?
+
+  lot Lot @relation(fields: [lotId], references: [id])
+
+  @@index([thirdPartyReceiptStatus])
   @@map("contributions")
 }
 
@@ -115,4 +149,12 @@ model QuotaConfig {
   createdAt   DateTime  @default(now())
 
   @@map("quota_configs")
+}
+
+// Yearly counter for third-party receipt numbers (RT-YYYY-NNN).
+model ReceiptSequence {
+  year       Int @id
+  lastNumber Int @default(0)
+
+  @@map("receipt_sequences")
 }

@@ -4,6 +4,7 @@ import { Lot } from "@/types/lots.types";
 import { Contribution } from "@/types/contributions.types";
 import { parseLocalDate, formatDateForStorage } from "@/lib/utils";
 import { toContribution } from "@/lib/database/contributions";
+import { PayerFields } from "@/types/third-party-receipt.types";
 
 export function toLot(lot: PrismaLot): Lot {
   return {
@@ -12,6 +13,28 @@ export function toLot(lot: PrismaLot): Lot {
       ? formatDateForStorage(lot.maintenanceActiveFrom)
       : null,
   };
+}
+
+const PAYER_KEYS = [
+  "payerDocType",
+  "payerDocNumber",
+  "payerName",
+  "payerAddress",
+  "payerMunicipality",
+  "payerPhone",
+  "payerEmail",
+] as const satisfies readonly (keyof PayerFields)[];
+
+/** Only the payer fields the caller actually passed (undefined = keep). */
+function pickDefinedPayerFields(
+  data: Partial<PayerFields>
+): Partial<PayerFields> {
+  return Object.fromEntries(
+    PAYER_KEYS.filter((key) => data[key] !== undefined).map((key) => [
+      key,
+      data[key],
+    ])
+  );
 }
 
 /**
@@ -69,15 +92,17 @@ export async function getLotById(id: string): Promise<Lot | null> {
  *   initialWorksDebt: 5000,
  * });
  */
-export async function createLot(data: {
-  lotNumber: string;
-  owner: string;
-  ownerEmail?: string | null;
-  whatsappPhone?: string | null;
-  initialWorksDebt?: number;
-  stage?: number;
-  maintenanceActiveFrom?: Date | string | null;
-}): Promise<Lot> {
+export async function createLot(
+  data: {
+    lotNumber: string;
+    owner: string;
+    ownerEmail?: string | null;
+    whatsappPhone?: string | null;
+    initialWorksDebt?: number;
+    stage?: number;
+    maintenanceActiveFrom?: Date | string | null;
+  } & Partial<PayerFields>
+): Promise<Lot> {
   const lot = await prisma.lot.create({
     data: {
       lotNumber: data.lotNumber,
@@ -89,6 +114,7 @@ export async function createLot(data: {
       maintenanceActiveFrom: data.maintenanceActiveFrom
         ? parseLocalDate(data.maintenanceActiveFrom)
         : null,
+      ...pickDefinedPayerFields(data),
     },
   });
   return toLot(lot);
@@ -117,7 +143,7 @@ export async function updateLot(
     initialWorksDebt?: number;
     stage?: number;
     maintenanceActiveFrom?: Date | string | null;
-  }
+  } & Partial<PayerFields>
 ): Promise<Lot> {
   const lot = await prisma.lot.update({
     where: { id },
@@ -137,6 +163,7 @@ export async function updateLot(
           ? parseLocalDate(data.maintenanceActiveFrom)
           : null,
       }),
+      ...pickDefinedPayerFields(data),
     },
   });
   return toLot(lot);
