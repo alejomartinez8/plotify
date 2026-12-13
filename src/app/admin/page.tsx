@@ -1,6 +1,6 @@
 import { requireAdmin, getUserEmail } from "@/lib/auth";
 import { getUsers } from "@/lib/database/users";
-import { getReceivingAccounts } from "@/lib/database/receiving-accounts";
+import { getReceivingAccountsWithTotals } from "@/lib/database/receiving-accounts";
 import AdminConfig from "@/components/admin/AdminConfig";
 import ErrorLayout from "@/components/layout/ErrorLayout";
 import { translations } from "@/lib/translations";
@@ -8,7 +8,9 @@ import { translations } from "@/lib/translations";
 export default async function AdminPage() {
   let users: Awaited<ReturnType<typeof getUsers>>;
   let currentUserEmail: Awaited<ReturnType<typeof getUserEmail>>;
-  let receivingAccounts: Awaited<ReturnType<typeof getReceivingAccounts>>;
+  let receivingAccounts: Awaited<
+    ReturnType<typeof getReceivingAccountsWithTotals>
+  >;
 
   try {
     await requireAdmin();
@@ -16,7 +18,7 @@ export default async function AdminPage() {
     [users, currentUserEmail, receivingAccounts] = await Promise.all([
       getUsers(),
       getUserEmail(),
-      getReceivingAccounts(),
+      getReceivingAccountsWithTotals(),
     ]);
   } catch (error) {
     console.error("Admin page error:", error);
