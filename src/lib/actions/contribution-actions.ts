@@ -68,7 +68,12 @@ async function validateReceipt(
   if (!receivingAccountId) {
     return {
       success: true,
-      data: { ...result.data, receivingBank: null, accountLast4: null },
+      data: {
+        ...result.data,
+        receivingBank: null,
+        accountLast4: null,
+        receivingBreBKey: null,
+      },
     };
   }
 
@@ -90,6 +95,7 @@ async function validateReceipt(
       ...result.data,
       receivingBank: account.bankName,
       accountLast4: account.accountLast4,
+      receivingBreBKey: account.breBKey,
     },
   };
 }

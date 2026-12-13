@@ -49,6 +49,8 @@ describe("receiving accounts database", () => {
     const base = {
       accountType: "savings",
       accountLast4: "4321",
+      breBKeyType: null,
+      breBKey: null,
       holderName: null,
       active: true,
       createdAt: new Date(),

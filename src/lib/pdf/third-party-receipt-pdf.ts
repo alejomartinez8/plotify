@@ -23,6 +23,7 @@ export interface ReceiptPdfData {
   paymentReference: string | null;
   receivingBank: string | null;
   accountLast4: string | null;
+  receivingBreBKey: string | null;
   workLocation: string | null;
   workDescription: string | null;
 }
@@ -327,6 +328,7 @@ export async function buildThirdPartyReceiptPdf(
     [p.last4, data.accountLast4],
     0.5
   );
+  if (data.receivingBreBKey) right.field(p.breBKey, data.receivingBreBKey);
   right.space(4);
   right.heading(p.section3);
   right.field(p.workLocation, data.workLocation);

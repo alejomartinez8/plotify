@@ -2,6 +2,7 @@ import type { ReceivingAccount as PrismaReceivingAccount } from "@prisma/client"
 import prisma from "@/lib/prisma";
 import {
   AccountType,
+  BreBKeyType,
   ReceivingAccount,
   ReceivingAccountInput,
   ReceivingAccountWithTotals,
@@ -13,6 +14,8 @@ function toReceivingAccount(account: PrismaReceivingAccount): ReceivingAccount {
     bankName: account.bankName,
     accountType: account.accountType as AccountType,
     accountLast4: account.accountLast4,
+    breBKeyType: account.breBKeyType as BreBKeyType | null,
+    breBKey: account.breBKey,
     holderName: account.holderName,
     active: account.active,
   };

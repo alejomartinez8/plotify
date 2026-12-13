@@ -3,6 +3,7 @@
 import { translations } from "@/lib/translations";
 import {
   ACCOUNT_TYPES,
+  BRE_B_KEY_TYPES,
   ReceivingAccount,
 } from "@/types/receiving-accounts.types";
 import { Input } from "@/components/ui/Input";
@@ -73,13 +74,44 @@ export default function ReceivingAccountFields({
           name="accountLast4"
           id={`${idPrefix}-accountLast4`}
           defaultValue={account?.accountLast4 ?? ""}
-          required
           inputMode="numeric"
           pattern="\d{4}"
           maxLength={4}
           disabled={disabled}
         />
         <FieldError messages={errors?.accountLast4} />
+      </div>
+      <div className="space-y-2 sm:w-40">
+        <Label htmlFor={`${idPrefix}-breBKeyType`}>{t.breBKeyType}</Label>
+        <Select
+          name="breBKeyType"
+          defaultValue={account?.breBKeyType ?? "none"}
+          disabled={disabled}
+        >
+          <SelectTrigger id={`${idPrefix}-breBKeyType`} className="h-9 w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">{t.noBreBKey}</SelectItem>
+            {BRE_B_KEY_TYPES.map((type) => (
+              <SelectItem key={type} value={type}>
+                {t.breBKeyTypes[type]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <FieldError messages={errors?.breBKeyType} />
+      </div>
+      <div className="flex-1 space-y-2">
+        <Label htmlFor={`${idPrefix}-breBKey`}>{t.breBKey}</Label>
+        <Input
+          name="breBKey"
+          id={`${idPrefix}-breBKey`}
+          defaultValue={account?.breBKey ?? ""}
+          maxLength={100}
+          disabled={disabled}
+        />
+        <FieldError messages={errors?.breBKey} />
       </div>
       <div className="flex-1 space-y-2">
         <Label htmlFor={`${idPrefix}-holderName`}>{t.holderName}</Label>

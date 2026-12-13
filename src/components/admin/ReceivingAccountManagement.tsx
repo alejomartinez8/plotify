@@ -69,7 +69,7 @@ export default function ReceivingAccountManagement({
       <form
         ref={formRef}
         action={formAction}
-        className="flex flex-col gap-3 sm:flex-row sm:items-end"
+        className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
       >
         <input type="hidden" name="active" value="on" />
         <ReceivingAccountFields
@@ -120,8 +120,8 @@ export default function ReceivingAccountManagement({
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{account.bankName}</span>
                   <span className="text-muted-foreground text-sm">
-                    {t.accountTypes[account.accountType]} ****
-                    {account.accountLast4}
+                    {t.accountTypes[account.accountType]}
+                    {account.accountLast4 && ` ****${account.accountLast4}`}
                   </span>
                   <span
                     className={cn(
@@ -134,6 +134,12 @@ export default function ReceivingAccountManagement({
                     {account.active ? t.active : t.inactive}
                   </span>
                 </div>
+                {account.breBKey && account.breBKeyType && (
+                  <div className="text-sm">
+                    {t.breBKey} ({t.breBKeyTypes[account.breBKeyType]}):{" "}
+                    <span className="font-mono">{account.breBKey}</span>
+                  </div>
+                )}
                 {account.holderName && (
                   <div className="text-muted-foreground text-sm">
                     {account.holderName}

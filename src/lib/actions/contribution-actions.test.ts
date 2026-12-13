@@ -27,6 +27,8 @@ const ACTIVE_ACCOUNT = {
   bankName: "Bancolombia",
   accountType: "savings",
   accountLast4: "4321",
+  breBKeyType: "alphanumeric",
+  breBKey: "@parcelajalisco",
   holderName: null,
   active: true,
 };
@@ -119,6 +121,7 @@ describe("createContributionAction", () => {
         receivingAccountId: "acc-1",
         receivingBank: "Bancolombia",
         accountLast4: "4321",
+        receivingBreBKey: "@parcelajalisco",
         payerEmail: null,
         workLocation: "Cra 145 #68-520, Parcela Jalisco",
       })
@@ -178,6 +181,7 @@ describe("createContributionAction", () => {
         receivingAccountId: null,
         receivingBank: null,
         accountLast4: null,
+        receivingBreBKey: null,
       })
     );
   });

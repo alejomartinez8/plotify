@@ -22,6 +22,7 @@ const data: ReceiptPdfData = {
   paymentReference: null,
   receivingBank: "Bancolombia",
   accountLast4: "4321",
+  receivingBreBKey: null,
   workLocation: null,
   workDescription: null,
 };
@@ -54,6 +55,7 @@ describe("long values", () => {
       payerName: "Nombre ".repeat(40),
       payerAddress: "Dirección ".repeat(30),
       workDescription: "Trabajo ".repeat(40),
+      receivingBreBKey: "@parcelajalisco",
     });
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);

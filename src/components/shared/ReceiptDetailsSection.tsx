@@ -26,7 +26,10 @@ const t = translations.thirdPartyReceipt;
 const accountTypes = translations.receivingAccounts.accountTypes;
 
 function formatAccountLabel(account: ReceivingAccount): string {
-  const label = `${account.bankName} · ${accountTypes[account.accountType]} ****${account.accountLast4}`;
+  const parts = [account.bankName, accountTypes[account.accountType]];
+  if (account.accountLast4) parts.push(`****${account.accountLast4}`);
+  if (account.breBKey) parts.push(account.breBKey);
+  const label = parts.join(" · ");
   return account.active
     ? label
     : `${label} (${translations.receivingAccounts.inactive})`;

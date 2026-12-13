@@ -29,6 +29,7 @@ export interface ThirdPartyReceiptFields extends PayerFields {
   receivingAccountId: string | null;
   receivingBank: string | null;
   accountLast4: string | null;
+  receivingBreBKey: string | null;
   workLocation: string | null;
   workDescription: string | null;
   thirdPartyReceiptNumber: string | null;

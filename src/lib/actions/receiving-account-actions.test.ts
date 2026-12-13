@@ -68,9 +68,59 @@ describe("receiving account actions", () => {
       bankName: "Bancolombia",
       accountType: "savings",
       accountLast4: "4321",
+      breBKeyType: null,
+      breBKey: null,
       holderName: null,
       active: true,
     });
+  });
+
+  it("accepts a Bre-B key instead of the account digits", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "acc-1" });
+
+    const result = await createReceivingAccountAction(
+      initial,
+      makeFormData({
+        accountLast4: "",
+        breBKeyType: "phone",
+        breBKey: "+57 300 123 4567",
+      })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountLast4: null,
+        breBKeyType: "phone",
+        breBKey: "3001234567",
+      })
+    );
+  });
+
+  it("requires the account digits or a Bre-B key", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+
+    const result = await createReceivingAccountAction(
+      initial,
+      makeFormData({ accountLast4: "", breBKeyType: "none", breBKey: "" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.accountLast4).toEqual([t.errors.last4OrKeyRequired]);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it("validates the Bre-B key against its type", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+
+    const result = await createReceivingAccountAction(
+      initial,
+      makeFormData({ breBKeyType: "alphanumeric", breBKey: "sin-arroba" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.breBKey).toEqual([t.errors.breBKeyInvalid]);
   });
 
   it("validates bank, type and last 4 digits", async () => {
