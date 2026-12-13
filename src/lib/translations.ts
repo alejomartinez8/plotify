@@ -14,6 +14,7 @@ export const translations = {
     expenses: "Gastos",
     lots: "Lotes",
     quotas: "Cuotas",
+    accounts: "Cuentas",
     admin: "Admin",
   },
 

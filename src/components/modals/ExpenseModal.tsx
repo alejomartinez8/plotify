@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useActionState, useTransition, useState, useRef } from "react";
+import {
+  useEffect,
+  useActionState,
+  useTransition,
+  useState,
+  useRef,
+} from "react";
 import { Loader2 } from "lucide-react";
 import { useReceiptUpload } from "@/hooks/useReceiptUpload";
 import { Expense, ExpenseType } from "@/types/expenses.types";
@@ -288,11 +294,7 @@ export default function ExpenseModal({
           >
             {translations.actions.cancel}
           </Button>
-          <Button
-            type="submit"
-            form="expense-form"
-            disabled={isLoading}
-          >
+          <Button type="submit" form="expense-form" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="animate-spin" />

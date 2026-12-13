@@ -118,10 +118,11 @@ export default function ReceivingAccountManagement({
           accounts.map((account) => (
             <div
               key={account.id}
-              className="flex items-center justify-between p-3"
+              // Stacked on phones: details first, then total and actions
+              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1 break-words">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{account.bankName}</span>
                   <span className="text-muted-foreground text-sm">
                     {t.accountTypes[account.accountType]}
@@ -158,46 +159,48 @@ export default function ReceivingAccountManagement({
                   </div>
                 )}
               </div>
-              <div className="mr-4 ml-auto text-right">
-                <div className="font-semibold">
-                  {formatCurrency(account.totalReceived)}
+              <div className="flex items-center justify-between gap-4 sm:justify-end">
+                <div className="sm:text-right">
+                  <div className="font-semibold">
+                    {formatCurrency(account.totalReceived)}
+                  </div>
+                  <div className="text-muted-foreground text-xs">
+                    {t.totalReceived} · {account.contributionsCount}{" "}
+                    {t.contributionsLabel}
+                  </div>
                 </div>
-                <div className="text-muted-foreground text-xs">
-                  {t.totalReceived} · {account.contributionsCount}{" "}
-                  {t.contributionsLabel}
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleToggle(account)}
+                    className="hover:bg-muted h-8 w-8 p-0"
+                    title={account.active ? t.deactivate : t.activate}
+                    aria-label={account.active ? t.deactivate : t.activate}
+                  >
+                    <Power className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditing(account)}
+                    className="hover:bg-muted h-8 w-8 p-0"
+                    title={translations.actions.edit}
+                    aria-label={translations.actions.edit}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDeleting(account)}
+                    className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
+                    title={translations.actions.delete}
+                    aria-label={translations.actions.delete}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                 </div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleToggle(account)}
-                  className="hover:bg-muted h-8 w-8 p-0"
-                  title={account.active ? t.deactivate : t.activate}
-                  aria-label={account.active ? t.deactivate : t.activate}
-                >
-                  <Power className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setEditing(account)}
-                  className="hover:bg-muted h-8 w-8 p-0"
-                  title={translations.actions.edit}
-                  aria-label={translations.actions.edit}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setDeleting(account)}
-                  className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                  title={translations.actions.delete}
-                  aria-label={translations.actions.delete}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
               </div>
             </div>
           ))

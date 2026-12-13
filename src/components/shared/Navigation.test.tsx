@@ -25,11 +25,13 @@ describe("Navigation", () => {
     expect(hrefs).toContain("/expenses");
     expect(hrefs).toContain("/other-income");
     expect(hrefs).not.toContain("/admin");
+    expect(hrefs).not.toContain("/accounts");
   });
 
   it("shows the admin section to admins", () => {
     render(<Navigation isAdmin showCommunityData />);
 
     expect(renderedHrefs()).toContain("/admin");
+    expect(renderedHrefs()).toContain("/accounts");
   });
 });

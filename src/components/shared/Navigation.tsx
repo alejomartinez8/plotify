@@ -10,6 +10,7 @@ import {
   Calculator,
   Landmark,
   FileSignature,
+  Wallet,
 } from "lucide-react";
 import { translations } from "@/lib/translations";
 
@@ -50,6 +51,11 @@ const adminNavigationItems = [
     href: "/receipts",
     label: translations.thirdPartyReceipt.navTitle,
     icon: FileSignature,
+  },
+  {
+    href: "/accounts",
+    label: translations.navigation.accounts,
+    icon: Wallet,
   },
   {
     href: "/admin",

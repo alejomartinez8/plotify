@@ -23,7 +23,10 @@ interface FundsOverviewProps {
   monthlyData: MonthlyDataPoint[];
 }
 
-export default function FundsOverview({ fundsData, monthlyData }: FundsOverviewProps) {
+export default function FundsOverview({
+  fundsData,
+  monthlyData,
+}: FundsOverviewProps) {
   const fundCategories: { key: ContributionType; data: FundBalance }[] = [
     { key: "maintenance", data: fundsData.maintenance },
     { key: "works", data: fundsData.works },
@@ -103,29 +106,37 @@ export default function FundsOverview({ fundsData, monthlyData }: FundsOverviewP
               {fundCategories.map(({ key, data }) => (
                 <div
                   key={key}
-                  className="rounded-lg border border-gray-200 bg-gray-50 overflow-hidden"
+                  className="overflow-hidden rounded-lg border border-gray-200 bg-gray-50"
                 >
                   {/* Header */}
-                  <div className="flex items-center justify-between px-4 py-2 bg-gray-100 border-b border-gray-200">
+                  <div className="flex items-center justify-between border-b border-gray-200 bg-gray-100 px-4 py-2">
                     <TypeBadge type={key} />
                   </div>
                   {/* Rows */}
                   <div className="divide-y divide-gray-100">
                     <div className="flex items-center justify-between px-4 py-2">
-                      <span className="text-xs text-gray-500">{translations.labels.income}</span>
+                      <span className="text-xs text-gray-500">
+                        {translations.labels.income}
+                      </span>
                       <span className="text-sm font-medium text-emerald-600">
                         {formatCurrency(data.income)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between px-4 py-2">
-                      <span className="text-xs text-gray-500">{translations.labels.expenses}</span>
+                      <span className="text-xs text-gray-500">
+                        {translations.labels.expenses}
+                      </span>
                       <span className="text-sm font-medium text-red-500">
                         {formatCurrency(data.expenses)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between px-4 py-2 bg-white">
-                      <span className="text-xs font-semibold text-gray-700">{translations.labels.balance}</span>
-                      <span className={`text-sm font-bold ${getBalanceColorClass(data.balance)}`}>
+                    <div className="flex items-center justify-between bg-white px-4 py-2">
+                      <span className="text-xs font-semibold text-gray-700">
+                        {translations.labels.balance}
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${getBalanceColorClass(data.balance)}`}
+                      >
                         {formatCurrency(data.balance)}
                       </span>
                     </div>
