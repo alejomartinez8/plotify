@@ -224,7 +224,7 @@ export async function createContributionAction(
   }
 
   revalidatePath("/income");
-  revalidatePath("/receipts");
+  revalidatePath("/accounts/receipts");
   revalidatePath("/");
   actionTimer.end();
 
@@ -349,7 +349,7 @@ export async function updateContributionAction(
   }
 
   revalidatePath("/income");
-  revalidatePath("/receipts");
+  revalidatePath("/accounts/receipts");
   revalidatePath("/");
   return { message: `${translations.messages.updated}.`, success: true };
 }
@@ -383,7 +383,7 @@ export async function deleteContributionAction(id: number) {
     }
 
     revalidatePath("/income");
-    revalidatePath("/receipts");
+    revalidatePath("/accounts/receipts");
     revalidatePath("/");
     return { message: `${translations.messages.deleted}.`, success: true };
   } catch (error) {

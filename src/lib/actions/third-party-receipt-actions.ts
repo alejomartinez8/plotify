@@ -23,7 +23,7 @@ export type ReceiptActionResult = {
 
 function revalidateReceiptPages() {
   revalidatePath("/income");
-  revalidatePath("/receipts");
+  revalidatePath("/accounts/receipts");
 }
 
 /** Called after the receipt PDF is shared or downloaded. */

@@ -1,67 +1,17 @@
-import { requireAdmin } from "@/lib/auth";
-import { getContributionsWithReceipts } from "@/lib/database/contributions";
-import { isReceiptStatus } from "@/lib/third-party-receipt";
-import ReceiptsView from "@/components/shared/ReceiptsView";
-import ErrorLayout from "@/components/layout/ErrorLayout";
-import { translations } from "@/lib/translations";
+import { redirect } from "next/navigation";
 
-interface ReceiptsPageProps {
+interface LegacyReceiptsPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function readDate(value: string | string[] | undefined): string | null {
-  return typeof value === "string" && DATE_PATTERN.test(value) ? value : null;
-}
-
-export default async function ReceiptsPage({
+// Receipts now live under the accounts section; keep old links working
+export default async function LegacyReceiptsPage({
   searchParams,
-}: ReceiptsPageProps) {
-  try {
-    await requireAdmin();
-  } catch {
-    return (
-      <ErrorLayout
-        title={translations.errors.access.title}
-        message={translations.errors.access.noPermission}
-        error={translations.errors.unknown}
-      />
-    );
+}: LegacyReceiptsPageProps) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === "string") params.set(key, value);
   }
-
-  const params = await searchParams;
-  // Default range: the current calendar year (exógena is reported yearly)
-  const year = new Date().getFullYear();
-  const from = readDate(params.from) ?? `${year}-01-01`;
-  const to = readDate(params.to) ?? `${year}-12-31`;
-  const status = isReceiptStatus(params.status) ? params.status : null;
-
-  let contributions: Awaited<ReturnType<typeof getContributionsWithReceipts>>;
-  try {
-    contributions =
-      from <= to
-        ? await getContributionsWithReceipts({ from, to, status })
-        : [];
-  } catch (error) {
-    return (
-      <ErrorLayout
-        title={translations.thirdPartyReceipt.pageTitle}
-        message={translations.errors.database}
-        error={
-          error instanceof Error ? error.message : translations.errors.unknown
-        }
-      />
-    );
-  }
-
-  return (
-    <ReceiptsView
-      contributions={contributions}
-      from={from}
-      to={to}
-      status={status}
-      isRangeValid={from <= to}
-    />
-  );
+  const query = params.toString();
+  redirect(`/accounts/receipts${query ? `?${query}` : ""}`);
 }

@@ -9,7 +9,6 @@ import {
   Settings,
   Calculator,
   Landmark,
-  FileSignature,
   Wallet,
 } from "lucide-react";
 import { translations } from "@/lib/translations";
@@ -48,11 +47,6 @@ const navigationItems = [
 
 const adminNavigationItems = [
   {
-    href: "/receipts",
-    label: translations.thirdPartyReceipt.navTitle,
-    icon: FileSignature,
-  },
-  {
     href: "/accounts",
     label: translations.navigation.accounts,
     icon: Wallet,
@@ -63,6 +57,13 @@ const adminNavigationItems = [
     icon: Settings,
   },
 ];
+
+// Sections with nested pages stay highlighted on their sub-routes
+function isActiveRoute(pathname: string, href: string) {
+  return href === "/"
+    ? pathname === href
+    : pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export default function Navigation({
   isAdmin = false,
@@ -81,7 +82,7 @@ export default function Navigation({
         {/* Navigation - Always visible */}
         <nav className="flex space-x-4 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:justify-center sm:space-x-8 [&::-webkit-scrollbar]:hidden">
           {visibleItems.map(({ href, label, icon: Icon }) => {
-            const isActive = pathname === href;
+            const isActive = isActiveRoute(pathname, href);
             return (
               <Link
                 key={href}
@@ -100,7 +101,7 @@ export default function Navigation({
           })}
           {isAdmin &&
             adminNavigationItems.map(({ href, label, icon: Icon }) => {
-              const isActive = pathname === href;
+              const isActive = isActiveRoute(pathname, href);
               return (
                 <Link
                   key={href}
