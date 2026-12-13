@@ -2,8 +2,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Navigation from "@/components/shared/Navigation";
 
+const { pathname } = vi.hoisted(() => ({ pathname: { current: "/" } }));
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
+  usePathname: () => pathname.current,
 }));
 
 function renderedHrefs() {
@@ -33,5 +35,18 @@ describe("Navigation", () => {
 
     expect(renderedHrefs()).toContain("/admin");
     expect(renderedHrefs()).toContain("/accounts");
+    // DIAN receipts are nested inside the accounts section
+    expect(renderedHrefs()).not.toContain("/receipts");
+  });
+
+  it("keeps the accounts section highlighted on its receipts sub-page", () => {
+    pathname.current = "/accounts/receipts";
+    render(<Navigation isAdmin showCommunityData />);
+
+    const accounts = screen
+      .getAllByRole("link")
+      .find((link) => link.getAttribute("href") === "/accounts");
+    expect(accounts?.className).toContain("border-primary");
+    pathname.current = "/";
   });
 });

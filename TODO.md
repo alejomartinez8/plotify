@@ -189,7 +189,7 @@
 - ✅ Mark per contribution whether the transfer arrived via Bre-B or a regular bank transfer; the receipt prints the key or the last 4 digits accordingly _(2026-12-13)_
 - ✅ Receiving accounts carry the holder's name and ID document; the receipt's receiver (statement and signature) comes from the selected account instead of fixed text. Cash contributions select the holder who received them. Migration backfills existing accounts and receipts _(2026-12-13)_
 - ✅ Fix: the receiving account form kept losing typed values (and the Bre-B key type) after a validation error _(2026-12-13)_
-- ✅ Receiving accounts moved from an Admin tab to their own "Cuentas" page (`/accounts`, admin-only) in the main navigation _(2026-12-13)_
+- ✅ New admin-only "Cuentas" section in the main navigation that unifies receiving accounts (`/accounts`) and DIAN receipts (`/accounts/receipts`, sub-tabs); the Admin tab is removed and `/receipts` redirects _(2026-12-13)_
 - ✅ Fix: receiving account rows stack on phones so the activate/edit/delete actions are no longer cut off _(2026-12-13)_
 - [ ] Optional: filter the DIAN receipts list/CSV by receiving account
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
