@@ -1,6 +1,7 @@
 "use client";
 
 import { translations } from "@/lib/translations";
+import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 import { PAYMENT_METHODS } from "@/types/third-party-receipt.types";
 import { Contribution } from "@/types/contributions.types";
 import { Input } from "@/components/ui/Input";
@@ -104,7 +105,9 @@ export default function ReceiptDetailsSection({
           <Input
             name="workLocation"
             id="workLocation"
-            defaultValue={defaults?.workLocation || ""}
+            defaultValue={
+              defaults?.workLocation || RECEIPT_WORK_DEFAULTS.workLocation
+            }
             disabled={disabled}
             maxLength={200}
           />
@@ -115,7 +118,9 @@ export default function ReceiptDetailsSection({
           <Textarea
             name="workDescription"
             id="workDescription"
-            defaultValue={defaults?.workDescription || ""}
+            defaultValue={
+              defaults?.workDescription || RECEIPT_WORK_DEFAULTS.workDescription
+            }
             disabled={disabled}
             maxLength={300}
             rows={3}

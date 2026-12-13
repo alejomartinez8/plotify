@@ -5,6 +5,7 @@ import { buildThirdPartyReceiptPdf } from "@/lib/pdf/third-party-receipt-pdf";
 import { formatDateForStorage } from "@/lib/utils";
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
+import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 
 /** GET: the third-party funds receipt PDF of a contribution (admin only). */
 export async function GET(
@@ -54,8 +55,10 @@ export async function GET(
       paymentReference: contribution.paymentReference ?? null,
       receivingBank: contribution.receivingBank ?? null,
       accountLast4: contribution.accountLast4 ?? null,
-      workLocation: contribution.workLocation ?? null,
-      workDescription: contribution.workDescription ?? null,
+      workLocation:
+        contribution.workLocation || RECEIPT_WORK_DEFAULTS.workLocation,
+      workDescription:
+        contribution.workDescription || RECEIPT_WORK_DEFAULTS.workDescription,
     });
 
     return new NextResponse(Buffer.from(pdf), {

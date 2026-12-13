@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { translations } from "@/lib/translations";
+import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 import {
   DOC_TYPES,
   PAYMENT_METHODS,
@@ -93,8 +94,12 @@ export const ThirdPartyReceiptSchema = z
       trimmed,
       z.string().regex(/^\d{4}$/, t.errors.accountLast4Invalid)
     ),
-    workLocation: optionalText(200),
-    workDescription: optionalText(300),
+    workLocation: optionalText(200).transform(
+      (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
+    ),
+    workDescription: optionalText(300).transform(
+      (value) => value ?? RECEIPT_WORK_DEFAULTS.workDescription
+    ),
   })
   .superRefine((data, ctx) => {
     if (
