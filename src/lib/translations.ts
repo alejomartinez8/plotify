@@ -551,6 +551,10 @@ export const translations = {
   // Third-party funds receipt (DIAN evidence, exógena format 1647)
   receivingAccounts: {
     tab: "Cuentas receptoras",
+    showReceipts: "Ver recibos",
+    hideReceipts: "Ocultar recibos",
+    noAccountReceipts: "Esta cuenta aún no tiene recibos",
+    viewInReceipts: "Ver en Recibos DIAN",
     title: "Cuentas receptoras",
     description:
       "Cuentas bancarias donde se reciben los aportes de terceros. Solo las activas aparecen al registrar un ingreso.",
@@ -661,6 +665,7 @@ export const translations = {
     },
     // Filters and summary
     allStatuses: "Todos los estados",
+    allAccounts: "Todas las cuentas",
     dateFrom: "Desde",
     dateTo: "Hasta",
     totalCollected: "Total recaudado en el rango",

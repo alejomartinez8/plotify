@@ -454,7 +454,14 @@ export interface ReceiptFilters {
   from?: string | null;
   to?: string | null;
   status?: ReceiptStatus | null;
+  /** Only transfers received in this account (cash never enters it). */
+  receivingAccountId?: string | null;
 }
+
+// Cash is handed to the holder, so it never counts as received in an account
+const NOT_CASH: Prisma.ContributionWhereInput = {
+  OR: [{ paymentMethod: null }, { paymentMethod: { not: "cash" } }],
+};
 
 export type ContributionWithLot = Contribution & {
   lot: Pick<PrismaLot, "id" | "lotNumber" | "owner">;
@@ -480,6 +487,10 @@ export async function getContributionsWithReceipts(
       thirdPartyReceiptNumber: { not: null },
       ...(filters.status && { thirdPartyReceiptStatus: filters.status }),
       ...((filters.from || filters.to) && { date }),
+      ...(filters.receivingAccountId && {
+        receivingAccountId: filters.receivingAccountId,
+        ...NOT_CASH,
+      }),
     },
     include: { lot: { select: { id: true, lotNumber: true, owner: true } } },
     orderBy: [{ date: "desc" }, { id: "desc" }],
@@ -489,6 +500,34 @@ export async function getContributionsWithReceipts(
     ...toContribution(contribution),
     lot,
   }));
+}
+
+/**
+ * Receipts of the transfers received in each account, keyed by account id,
+ * newest first. Feeds the expandable rows of the accounts table.
+ */
+export async function getReceiptsByAccount(): Promise<
+  Record<string, ContributionWithLot[]>
+> {
+  const contributions = await prisma.contribution.findMany({
+    where: {
+      thirdPartyReceiptNumber: { not: null },
+      receivingAccountId: { not: null },
+      ...NOT_CASH,
+    },
+    include: { lot: { select: { id: true, lotNumber: true, owner: true } } },
+    orderBy: [{ date: "desc" }, { id: "desc" }],
+  });
+
+  const byAccount: Record<string, ContributionWithLot[]> = {};
+  for (const { lot, ...contribution } of contributions) {
+    const accountId = contribution.receivingAccountId!;
+    (byAccount[accountId] ??= []).push({
+      ...toContribution(contribution),
+      lot,
+    });
+  }
+  return byAccount;
 }
 
 /** A single contribution with its lot, for rendering the receipt PDF. */
