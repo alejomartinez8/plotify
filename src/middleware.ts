@@ -3,6 +3,10 @@ import { auth } from "@/lib/auth";
 
 const PUBLIC_ROUTES = ["/login", "/unauthorized"];
 
+// Used by Claude, which has no web session. The MCP endpoint checks its own
+// access token, and the rest is the OAuth flow that issues that token.
+const MCP_ROUTES = ["/api/mcp", "/api/mcp-auth", "/mcp", "/.well-known"];
+
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const response = NextResponse.next();
@@ -19,9 +23,11 @@ export default async function middleware(request: NextRequest) {
     );
   }
 
-  const isPublicRoute = PUBLIC_ROUTES.some((route) =>
-    pathname.startsWith(route)
-  );
+  const isPublicRoute =
+    PUBLIC_ROUTES.some((route) => pathname.startsWith(route)) ||
+    MCP_ROUTES.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`)
+    );
 
   if (isPublicRoute) {
     return response;

@@ -219,6 +219,17 @@
 - ✅ **Role-based access control** - Admin and Owner roles with Google OAuth
 - ✅ **Multi-user authentication** - Secure NextAuth v5 integration
 
+### 🚧 Phase 12: MCP Server (Claude connector) - IN PROGRESS
+
+> **Business Context**: Let an admin register receipts and get WhatsApp
+> reports by talking to Claude. See `docs/MCP_SERVER.md`.
+
+- ✅ **Sign-in** _(2026-12-21)_ - OAuth server for Claude, admin-only, with a `whoami` test tool
+- [ ] Verify the connection from claude.ai in production
+- [ ] Extract contribution/expense creation and WhatsApp reports into shared services
+- [ ] Read tools, two-step registration, duplicate check and audit log
+- [ ] Page to attach the receipt file from a link
+
 ### 🎯 **Current System Capabilities**
 
 **For Admins:**
