@@ -213,7 +213,7 @@ export async function hasAssignedLot(email: string): Promise<boolean> {
 }
 
 /**
- * Get user role based on email. Precedence:
+ * Resolve the role of an email. Precedence:
  * 1. Admin: email is in ADMIN_EMAILS (permanent recovery-only safety net —
  *    see docs/SPEC-USER-ROLES-CONSOLIDATION.md, 4.3) or has role "admin"
  *    in the User table.
@@ -221,6 +221,28 @@ export async function hasAssignedLot(email: string): Promise<boolean> {
  * 3. Owner: authenticated user with at least one assigned lot — derived,
  *    never stored (see docs/SPEC-USER-ROLES-CONSOLIDATION.md, 2.1).
  * 4. null: authenticated user with none of the above.
+ *
+ * The caller must have verified that the email belongs to the person.
+ */
+export async function getRoleForEmail(
+  email: string
+): Promise<"admin" | "treasurer" | "owner" | null> {
+  if (ADMIN_EMAILS.includes(email)) {
+    return "admin";
+  }
+
+  const dbRole = await getDbUserRole(email);
+  if (dbRole) {
+    return dbRole;
+  }
+
+  // Check if user has at least one assigned lot
+  const hasLot = await hasAssignedLot(email);
+  return hasLot ? "owner" : null;
+}
+
+/**
+ * Get the current user's role from the session (see getRoleForEmail).
  */
 export async function getUserRole(): Promise<
   "admin" | "treasurer" | "owner" | null
@@ -229,20 +251,7 @@ export async function getUserRole(): Promise<
     const email = await getUserEmail();
     if (!email) return null;
 
-    if (ADMIN_EMAILS.includes(email)) {
-      return "admin";
-    }
-
-    const dbRole = await getDbUserRole(email);
-    if (dbRole) {
-      return dbRole;
-    }
-
-    // Check if user has at least one assigned lot
-    const hasLot = await hasAssignedLot(email);
-    if (!hasLot) return null;
-
-    return "owner";
+    return await getRoleForEmail(email);
   } catch (error) {
     logger.error(
       "Error getting user role",

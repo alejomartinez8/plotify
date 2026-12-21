@@ -31,6 +31,9 @@
   },
   "homepage": "https://github.com/alejomartinez8/plotify#readme",
   "dependencies": {
+    "@better-auth/cimd": "^1.7.31",
+    "@better-auth/mcp": "^1.7.31",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/client": "^6.12.0",
     "@prisma/extension-accelerate": "^3.0.1",
     "@radix-ui/react-alert-dialog": "^1.1.14",
@@ -42,6 +45,7 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
+    "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "googleapis": "^154.1.0",
@@ -77,5 +81,8 @@
     "typescript": "^5",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^2.1.9"
+  },
+  "overrides": {
+    "vite": "^5.4.21"
   }
 }
