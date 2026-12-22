@@ -236,7 +236,7 @@
 - [ ] Verify the connection from claude.ai in production
 - ✅ **Shared services** _(2026-12-22)_ - Contribution/expense creation and WhatsApp reports usable outside the web forms
 - ✅ **Read tools** _(2026-12-22)_ - Lots, balances, pending, missing files, possible duplicates and WhatsApp reports
-- [ ] Two-step registration, duplicate check on create and audit log
+- ✅ **Registration** _(2026-12-22)_ - Two-step contributions and expenses, duplicate check, safe retries and audit log
 - [ ] Page to attach the receipt file from a link
 - [ ] Read-only access for the Treasurer, once the read tools are proven
 
