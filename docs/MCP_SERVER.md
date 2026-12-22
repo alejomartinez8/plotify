@@ -3,7 +3,7 @@
 Lets an admin operate Plotify from Claude. It lives in this app and uses the
 same database.
 
-> Status: sign-in only. The single tool, `whoami`, proves the connection works.
+> Status: sign-in and read tools. Nothing can be created or changed yet.
 
 ## How it works
 
@@ -13,6 +13,27 @@ same database.
   tokens to other applications.
 - `/mcp/login` and `/mcp/consent` are the pages an admin sees while connecting.
 - Tables are prefixed with `mcp_` and are independent from `users`.
+
+## Tools
+
+All of them are read-only.
+
+| Tool | Returns |
+| --- | --- |
+| `whoami` | Connected account and role |
+| `search_lots` | Lots by number or owner, with their debt |
+| `get_lot_statement` | Debt, quotas and payments of a lot |
+| `get_fund_balances` | Income, expenses and balance per fund |
+| `list_pending` | Records the Treasurer has not approved |
+| `list_missing_files` | Records without a receipt file |
+| `list_possible_duplicates` | Contributions and expenses that may be repeated |
+| `list_receiving_accounts` | Active receiving accounts |
+| `whatsapp_report` | Same text as the WhatsApp buttons |
+
+- Queries live in `src/lib/mcp/queries.ts`. They do not use the `src/lib/database`
+  readers, which return zeros or empty lists when the database fails: Claude
+  must get an error instead of a false balance.
+- Payer identity documents are never returned.
 
 ## Security rules
 

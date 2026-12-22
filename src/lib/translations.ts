@@ -50,6 +50,62 @@ export const translations = {
     whoamiTitle: "Ver mi cuenta",
     whoamiDescription:
       "Muestra con qué cuenta y rol está conectado Claude a Plotify.",
+    queryError:
+      "No se pudo consultar Plotify. No hay datos para mostrar; intenta de nuevo.",
+    lotNotFound: (lotNumber: string) =>
+      `No existe el lote "${lotNumber}". Búscalo con search_lots.`,
+    lotRequired: "Indica el número de lote para este reporte.",
+    // Names and descriptions Claude reads to choose a tool
+    tools: {
+      searchLots: {
+        title: "Buscar lotes",
+        description:
+          "Busca lotes por número o propietario y muestra cuánto debe cada uno, en pesos colombianos.",
+      },
+      lotStatement: {
+        title: "Estado de cuenta de un lote",
+        description:
+          "Deuda, cuotas y pagos de un lote. Usa el número exacto; si no lo tienes, búscalo con search_lots.",
+      },
+      fundBalances: {
+        title: "Saldos de los fondos",
+        description:
+          "Ingresos, gastos y saldo de mantenimiento, obras y otros, más el consolidado, en pesos colombianos.",
+      },
+      pending: {
+        title: "Pendientes de aprobar",
+        description:
+          "Registros que el Tesorero aún no aprueba. Aprobar solo es posible en la web de Plotify.",
+      },
+      missingFiles: {
+        title: "Registros sin comprobante",
+        description: "Registros que no tienen archivo de comprobante adjunto.",
+      },
+      possibleDuplicates: {
+        title: "Posibles duplicados",
+        description:
+          "Aportes y gastos que podrían estar registrados dos veces. Son coincidencias por revisar, no errores confirmados.",
+      },
+      receivingAccounts: {
+        title: "Cuentas receptoras",
+        description: "Cuentas activas donde se reciben los aportes.",
+      },
+      whatsappReport: {
+        title: "Reporte para WhatsApp",
+        description:
+          "Genera el informe general o el de un lote, con el mismo texto que los botones de la web. Entrégalo completo y sin cambios, en un bloque de código, para que se pueda copiar.",
+      },
+    },
+    inputs: {
+      lotQuery: "Número de lote o nombre del propietario, completo o parcial",
+      lotNumber: "Número exacto del lote",
+      kind: "Tipo de registro: contribution (aporte), expense (gasto) u other_income (otro ingreso). Sin valor, incluye todos",
+      limit: "Máximo de resultados; los totales siempre cuentan todos",
+      reportKind: "general (toda la parcela) o lot (un lote)",
+      reportLot: "Número exacto del lote. Obligatorio si el reporte es lot",
+      allYears:
+        "En el reporte de un lote, incluye todos los años en vez de solo el actual",
+    },
   },
 
   // Common actions and buttons
