@@ -451,3 +451,18 @@ model OauthClientAssertion {
 
   @@map("mcp_oauth_client_assertions")
 }
+
+// Who registered each record from Claude. `confirmationToken` is unique so a
+// retried request cannot register the same record twice.
+model McpAuditLog {
+  id                String   @id @default(uuid())
+  actorEmail        String
+  tool              String
+  recordType        String
+  recordId          Int
+  confirmationToken String   @unique
+  createdAt         DateTime @default(now())
+
+  @@index([recordType, recordId])
+  @@map("mcp_audit_log")
+}

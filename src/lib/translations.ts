@@ -55,8 +55,41 @@ export const translations = {
     lotNotFound: (lotNumber: string) =>
       `No existe el lote "${lotNumber}". Búscalo con search_lots.`,
     lotRequired: "Indica el número de lote para este reporte.",
+    registrationError:
+      "No se pudo confirmar el registro. Reintenta con los mismos datos y el mismo confirmationToken: no se duplicará.",
+    amountRequired: "Indica un monto mayor que cero, en pesos",
+    descriptionRequired: "Indica qué se pagó",
+    futureDate: "La fecha es futura. Confírmala antes de registrar.",
+    updatesLotPayer:
+      "Los datos del aportante difieren de los guardados en el lote. Al registrar, también se actualizarán en el lote.",
+    duplicateFound:
+      "Ya hay registros parecidos y no se guardó nada. Muéstralos al usuario y usa allowDuplicate solo si confirma que es otro pago.",
+    notConfirmed:
+      "Los datos no coinciden con lo que se preparó y no se guardó nada. Prepara el registro otra vez y pide confirmación.",
+    registeredNextStep:
+      "Quedó pendiente de aprobación del Tesorero. El archivo del comprobante se adjunta en la web, editando el registro.",
     // Names and descriptions Claude reads to choose a tool
     tools: {
+      prepareContribution: {
+        title: "Preparar aporte",
+        description:
+          "Valida un aporte sin guardarlo y devuelve el resumen, los errores y los posibles duplicados. Úsala siempre antes de create_contribution. Si falta un dato, pregúntalo; nunca lo inventes. Los datos del aportante se toman del lote si no los envías.",
+      },
+      createContribution: {
+        title: "Registrar aporte",
+        description:
+          "Guarda un aporte ya preparado y le asigna un número de recibo consecutivo. Úsala solo después de mostrar el resumen de prepare_contribution y de que el usuario lo confirme. Envía exactamente los mismos datos.",
+      },
+      prepareExpense: {
+        title: "Preparar gasto",
+        description:
+          "Valida un gasto sin guardarlo y devuelve el resumen, los errores y los posibles duplicados. Úsala siempre antes de create_expense. Si falta un dato, pregúntalo; nunca lo inventes.",
+      },
+      createExpense: {
+        title: "Registrar gasto",
+        description:
+          "Guarda un gasto ya preparado. Úsala solo después de mostrar el resumen de prepare_expense y de que el usuario lo confirme. Envía exactamente los mismos datos.",
+      },
       searchLots: {
         title: "Buscar lotes",
         description:
@@ -105,6 +138,24 @@ export const translations = {
       reportLot: "Número exacto del lote. Obligatorio si el reporte es lot",
       allYears:
         "En el reporte de un lote, incluye todos los años en vez de solo el actual",
+      fund: "Fondo: maintenance (mantenimiento), works (obras) u others (otros)",
+      amount: "Monto en pesos colombianos, entero y sin separadores",
+      date: "Fecha del pago, AAAA-MM-DD",
+      description: "Descripción corta del aporte",
+      expenseDescription: "Qué se pagó",
+      category: "Categoría del gasto",
+      expenseReceiptNumber: "Número de factura o recibo del gasto",
+      paymentMethod: "transfer (transferencia) o cash (efectivo)",
+      transferChannel:
+        "Solo para transferencias: bank_transfer (bancaria) o bre_b (llave Bre-B)",
+      paymentReference: "Número de referencia que aparece en el comprobante",
+      receivingAccountId:
+        "Id de la cuenta que recibió el pago, según list_receiving_accounts. En efectivo, la cuenta del titular que lo recibió",
+      payer:
+        "Dato del aportante. Omítelo para usar el guardado en el lote; envíalo solo si el usuario lo da",
+      confirmationToken: "Valor que devolvió la herramienta prepare_*",
+      allowDuplicate:
+        "true solo si el usuario confirma que no es un duplicado",
     },
   },
 

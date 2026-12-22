@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { createContribution } from "@/lib/database/contributions";
+import {
+  NewContributionData,
+  createContribution,
+} from "@/lib/database/contributions";
 import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
 import {
   ThirdPartyReceiptData,
@@ -130,25 +133,28 @@ export async function validateNewContribution(
   };
 }
 
-/** Saves a validated contribution as pending. Returns null on failure. */
-export async function saveNewContribution({
+/** Validated contribution as it is stored, with empty optional fields. */
+export function toContributionData({
   contribution,
-  receipt,
-}: ValidContribution): Promise<Contribution | null> {
-  return createContribution(
-    {
-      lotId: contribution.lotId,
-      type: contribution.type,
-      amount: contribution.amount,
-      date: contribution.date,
-      description: contribution.description || "",
-      receiptNumber: contribution.receiptNumber || null,
-      receiptFileId: contribution.receiptFileId || null,
-      receiptFileUrl: contribution.receiptFileUrl || null,
-      receiptFileName: contribution.receiptFileName || null,
-    },
-    receipt
-  );
+}: ValidContribution): NewContributionData {
+  return {
+    lotId: contribution.lotId,
+    type: contribution.type,
+    amount: contribution.amount,
+    date: contribution.date,
+    description: contribution.description || "",
+    receiptNumber: contribution.receiptNumber || null,
+    receiptFileId: contribution.receiptFileId || null,
+    receiptFileUrl: contribution.receiptFileUrl || null,
+    receiptFileName: contribution.receiptFileName || null,
+  };
+}
+
+/** Saves a validated contribution as pending. Returns null on failure. */
+export async function saveNewContribution(
+  valid: ValidContribution
+): Promise<Contribution | null> {
+  return createContribution(toContributionData(valid), valid.receipt);
 }
 
 /** Refreshes every page that shows contributions. */

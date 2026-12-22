@@ -1,0 +1,187 @@
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { logger } from "@/lib/logger";
+import { translations } from "@/lib/translations";
+import {
+  DOC_TYPES,
+  PAYMENT_METHODS,
+  TRANSFER_CHANNELS,
+} from "@/types/third-party-receipt.types";
+import {
+  prepareContribution,
+  prepareExpense,
+  registerContribution,
+  registerExpense,
+} from "./registrations";
+import { failure, text } from "./tool-result";
+
+const t = translations.mcp;
+
+const prepareAnnotations = { readOnlyHint: true, openWorldHint: false };
+const createAnnotations = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+const optionalText = (max: number, description: string) =>
+  z.string().trim().max(max).optional().describe(description);
+
+// Fields are optional here so a missing one comes back as a clear message
+// that Claude can turn into a question, instead of a protocol error.
+const recordFields = {
+  type: z
+    .enum(["maintenance", "works", "others"])
+    .optional()
+    .describe(t.inputs.fund),
+  amount: z
+    .number()
+    .int()
+    .positive()
+    .max(2_000_000_000)
+    .optional()
+    .describe(t.inputs.amount),
+  date: optionalText(10, t.inputs.date),
+};
+
+const contributionFields = {
+  lotNumber: optionalText(50, t.inputs.lotNumber),
+  ...recordFields,
+  description: optionalText(500, t.inputs.description),
+  paymentMethod: z
+    .enum(PAYMENT_METHODS)
+    .optional()
+    .describe(t.inputs.paymentMethod),
+  transferChannel: z
+    .enum(TRANSFER_CHANNELS)
+    .optional()
+    .describe(t.inputs.transferChannel),
+  paymentReference: optionalText(100, t.inputs.paymentReference),
+  receivingAccountId: optionalText(50, t.inputs.receivingAccountId),
+  payerDocType: z.enum(DOC_TYPES).optional().describe(t.inputs.payer),
+  payerDocNumber: optionalText(20, t.inputs.payer),
+  payerName: optionalText(200, t.inputs.payer),
+  payerAddress: optionalText(200, t.inputs.payer),
+  payerMunicipality: optionalText(100, t.inputs.payer),
+  payerPhone: optionalText(30, t.inputs.payer),
+  payerEmail: optionalText(200, t.inputs.payer),
+};
+
+const expenseFields = {
+  ...recordFields,
+  description: optionalText(500, t.inputs.expenseDescription),
+  category: optionalText(100, t.inputs.category),
+  receiptNumber: optionalText(100, t.inputs.expenseReceiptNumber),
+};
+
+const confirmationFields = {
+  confirmationToken: z.string().max(200).describe(t.inputs.confirmationToken),
+  allowDuplicate: z.boolean().default(false).describe(t.inputs.allowDuplicate),
+};
+
+/**
+ * Logs only the error's name and code: a database message can carry the
+ * payer's personal data.
+ */
+async function run(
+  tool: string,
+  message: string,
+  action: () => Promise<CallToolResult>
+): Promise<CallToolResult> {
+  try {
+    return await action();
+  } catch (error) {
+    const { name, code } = error as { name?: string; code?: string };
+    logger.error("MCP registration failed", undefined, {
+      component: "mcpWriteTools",
+      tool,
+      errorName: name,
+      errorCode: code,
+    });
+    return failure(message);
+  }
+}
+
+function registrationResult(
+  result: Awaited<ReturnType<typeof registerContribution>>
+): CallToolResult {
+  switch (result.status) {
+    case "registered":
+      return text({ ...result, nextStep: t.registeredNextStep });
+    case "duplicate":
+      return failure({ ...result, message: t.duplicateFound });
+    case "not_confirmed":
+      return failure({ ...result, message: t.notConfirmed });
+    case "invalid":
+      return failure(result);
+  }
+}
+
+/** Registers the tools that create records, always as pending. */
+export function registerWriteTools(
+  server: McpServer,
+  actorEmail: string
+): void {
+  server.registerTool(
+    "prepare_contribution",
+    {
+      ...t.tools.prepareContribution,
+      inputSchema: z.object(contributionFields),
+      annotations: prepareAnnotations,
+    },
+    (input) =>
+      run("prepare_contribution", t.queryError, async () =>
+        text(await prepareContribution(actorEmail, input))
+      )
+  );
+
+  server.registerTool(
+    "create_contribution",
+    {
+      ...t.tools.createContribution,
+      inputSchema: z.object({ ...contributionFields, ...confirmationFields }),
+      annotations: createAnnotations,
+    },
+    ({ confirmationToken, allowDuplicate, ...input }) =>
+      run("create_contribution", t.registrationError, async () =>
+        registrationResult(
+          await registerContribution(actorEmail, input, {
+            confirmationToken,
+            allowDuplicate,
+          })
+        )
+      )
+  );
+
+  server.registerTool(
+    "prepare_expense",
+    {
+      ...t.tools.prepareExpense,
+      inputSchema: z.object(expenseFields),
+      annotations: prepareAnnotations,
+    },
+    (input) =>
+      run("prepare_expense", t.queryError, async () =>
+        text(await prepareExpense(actorEmail, input))
+      )
+  );
+
+  server.registerTool(
+    "create_expense",
+    {
+      ...t.tools.createExpense,
+      inputSchema: z.object({ ...expenseFields, ...confirmationFields }),
+      annotations: createAnnotations,
+    },
+    ({ confirmationToken, allowDuplicate, ...input }) =>
+      run("create_expense", t.registrationError, async () =>
+        registrationResult(
+          await registerExpense(actorEmail, input, {
+            confirmationToken,
+            allowDuplicate,
+          })
+        )
+      )
+  );
+}
