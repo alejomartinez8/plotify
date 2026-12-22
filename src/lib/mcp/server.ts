@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { translations } from "@/lib/translations";
+import { registerReadTools } from "./read-tools";
 
 const t = translations.mcp;
 
@@ -28,6 +29,8 @@ export function createPlotifyMcpServer(actor: McpActor): McpServer {
       ],
     })
   );
+
+  registerReadTools(server);
 
   return server;
 }
