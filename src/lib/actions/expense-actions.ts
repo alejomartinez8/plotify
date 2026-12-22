@@ -1,9 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import {
-  createExpense,
   updateExpense,
   deleteExpense,
   getExpenseById,
@@ -11,23 +9,13 @@ import {
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
 import { checkAdminAccess } from "./helpers";
+import {
+  ExpenseSchema,
+  revalidateExpensePages,
+  saveNewExpense,
+  validateNewExpense,
+} from "@/lib/services/expense-service";
 
-// Zod schema for validation
-const ExpenseSchema = z.object({
-  type: z.enum(["maintenance", "works", "others"], {
-    message: translations.errors.typeRequired,
-  }),
-  amount: z.coerce.number().positive(translations.errors.amountPositive),
-  date: z.string().min(1, translations.errors.dateRequired),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  receiptNumber: z.string().optional(),
-  receiptFileId: z.string().nullable().optional(),
-  receiptFileUrl: z.string().nullable().optional(),
-  receiptFileName: z.string().nullable().optional(),
-});
-
-const CreateExpense = ExpenseSchema;
 const UpdateExpense = ExpenseSchema.extend({
   id: z.coerce.number().positive(translations.errors.required),
 });
@@ -70,46 +58,24 @@ export async function createExpenseAction(
     receiptFileName: formData.get("receiptFileName"),
   };
 
-  const validatedFields = CreateExpense.safeParse(rawData);
+  const validated = validateNewExpense(rawData);
 
-  if (!validatedFields.success) {
+  if (!validated.success) {
     logger.error("Expense validation failed", new Error("Validation error"), {
       component: "createExpenseAction",
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors: validated.errors,
     });
 
     actionTimer.end();
     return {
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors: validated.errors,
       message: `${translations.errors.missingFields}. Failed to create expense.`,
       success: false,
     };
   }
 
-  const {
-    type,
-    amount,
-    date,
-    description,
-    category,
-    receiptNumber,
-    receiptFileId,
-    receiptFileUrl,
-    receiptFileName,
-  } = validatedFields.data;
-
   try {
-    const result = await createExpense({
-      type,
-      amount,
-      date,
-      description: description || "",
-      category: category || "",
-      receiptNumber: receiptNumber || null,
-      receiptFileId: receiptFileId || null,
-      receiptFileUrl: receiptFileUrl || null,
-      receiptFileName: receiptFileName || null,
-    });
+    const result = await saveNewExpense(validated.data);
 
     if (!result) {
       logger.error(
@@ -138,8 +104,7 @@ export async function createExpenseAction(
     };
   }
 
-  revalidatePath("/expenses");
-  revalidatePath("/");
+  revalidateExpensePages();
   actionTimer.end();
 
   return { message: `${translations.messages.created}.`, success: true };
@@ -271,8 +236,7 @@ export async function updateExpenseAction(
     };
   }
 
-  revalidatePath("/expenses");
-  revalidatePath("/");
+  revalidateExpensePages();
   actionTimer.end();
 
   return { message: `${translations.messages.updated}.`, success: true };
@@ -315,8 +279,7 @@ export async function deleteExpenseAction(id: number) {
       };
     }
 
-    revalidatePath("/expenses");
-    revalidatePath("/");
+    revalidateExpensePages();
     actionTimer.end();
 
     return { message: `${translations.messages.deleted}.`, success: true };

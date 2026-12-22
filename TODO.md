@@ -226,9 +226,10 @@
 
 - ✅ **Sign-in** _(2026-12-21)_ - OAuth server for Claude, admin-only, with a `whoami` test tool
 - [ ] Verify the connection from claude.ai in production
-- [ ] Extract contribution/expense creation and WhatsApp reports into shared services
+- ✅ **Shared services** _(2026-12-22)_ - Contribution/expense creation and WhatsApp reports usable outside the web forms
 - [ ] Read tools, two-step registration, duplicate check and audit log
 - [ ] Page to attach the receipt file from a link
+- [ ] Read-only access for the Treasurer, once the read tools are proven
 
 ### 🎯 **Current System Capabilities**
 
