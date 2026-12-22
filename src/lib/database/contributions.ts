@@ -116,6 +116,35 @@ export async function getContributionById(
   }
 }
 
+export interface NewContributionData {
+  lotId: string;
+  type: string;
+  amount: number;
+  date: string;
+  description: string;
+  receiptNumber?: string | null;
+  receiptFileId?: string | null;
+  receiptFileUrl?: string | null;
+  receiptFileName?: string | null;
+}
+
+/**
+ * Creates a contribution with its numbered receipt inside the caller's
+ * transaction. Errors are thrown so the whole transaction rolls back.
+ */
+export async function createContributionWithReceipt(
+  tx: Prisma.TransactionClient,
+  data: NewContributionData,
+  receipt: ThirdPartyReceiptData
+): Promise<Contribution> {
+  const date = parseLocalDate(data.date);
+  const created = await tx.contribution.create({ data: { ...data, date } });
+  const receiptNumber = await nextReceiptNumber(tx, date.getFullYear());
+  return toContribution(
+    await saveReceiptData(tx, created.id, data.lotId, receipt, receiptNumber)
+  );
+}
+
 /**
  * Creates a new contribution (income) record.
  * Handles date parsing to avoid timezone issues.
@@ -133,17 +162,7 @@ export async function getContributionById(
  * });
  */
 export async function createContribution(
-  data: {
-    lotId: string;
-    type: string;
-    amount: number;
-    date: string;
-    description: string;
-    receiptNumber?: string | null;
-    receiptFileId?: string | null;
-    receiptFileUrl?: string | null;
-    receiptFileName?: string | null;
-  },
+  data: NewContributionData,
   receipt?: ThirdPartyReceiptData
 ): Promise<Contribution | null> {
   try {
@@ -156,20 +175,9 @@ export async function createContribution(
       return toContribution(contribution);
     }
 
-    const contribution = await prisma.$transaction(async (tx) => {
-      const created = await tx.contribution.create({
-        data: { ...data, date },
-      });
-      const receiptNumber = await nextReceiptNumber(tx, date.getFullYear());
-      return saveReceiptData(
-        tx,
-        created.id,
-        data.lotId,
-        receipt,
-        receiptNumber
-      );
-    });
-    return toContribution(contribution);
+    return await prisma.$transaction((tx) =>
+      createContributionWithReceipt(tx, data, receipt)
+    );
   } catch (error) {
     console.error("Error creating contribution:", error);
     return null;

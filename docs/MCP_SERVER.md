@@ -3,7 +3,7 @@
 Lets an admin operate Plotify from Claude. It lives in this app and uses the
 same database.
 
-> Status: sign-in and read tools. Nothing can be created or changed yet.
+> Status: sign-in, read tools, and registration of contributions and expenses.
 
 ## How it works
 
@@ -16,7 +16,7 @@ same database.
 
 ## Tools
 
-All of them are read-only.
+Read-only:
 
 | Tool | Returns |
 | --- | --- |
@@ -33,7 +33,23 @@ All of them are read-only.
 - Queries live in `src/lib/mcp/queries.ts`. They do not use the `src/lib/database`
   readers, which return zeros or empty lists when the database fails: Claude
   must get an error instead of a false balance.
-- Payer identity documents are never returned.
+- Payer identity documents are never returned in full.
+
+Registration, in two steps:
+
+| Tool | Does |
+| --- | --- |
+| `prepare_contribution`, `prepare_expense` | Validate and return a summary, errors, possible duplicates and a `confirmationToken`. Save nothing |
+| `create_contribution`, `create_expense` | Save the confirmed data as `pending` |
+
+- The token signs the exact data shown, for that person and tool. If anything
+  changes, `create_*` refuses and the record must be prepared again.
+- The token is stored, unique, in `mcp_audit_log` in the same transaction as the
+  record, so a retry returns the first record instead of creating another.
+- A possible duplicate (same payment reference, or same lot, amount and date;
+  for expenses, same amount and date) is rejected unless `allowDuplicate` is set.
+- `mcp_audit_log` keeps who registered each record, never payer data.
+- Approving, editing and deleting are only possible in the web app.
 
 ## Security rules
 
