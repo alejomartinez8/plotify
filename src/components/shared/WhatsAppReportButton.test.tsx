@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import WhatsAppReportButton, {
-  generateWhatsAppReport,
-} from "@/components/shared/WhatsAppReportButton";
+import WhatsAppReportButton from "@/components/shared/WhatsAppReportButton";
+import { generateWhatsAppReport } from "@/lib/whatsapp-reports";
 import { SimpleLotBalance } from "@/types/quotas.types";
 import { translations } from "@/lib/translations";
 

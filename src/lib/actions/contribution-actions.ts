@@ -1,9 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { revalidatePath } from "next/cache";
 import {
-  createContribution,
   updateContribution,
   deleteContribution,
   getContributionById,
@@ -11,113 +9,29 @@ import {
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
 import { checkAdminAccess } from "./helpers";
-import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
 import {
-  ThirdPartyReceiptSchema,
+  ContributionSchema,
+  FieldErrors,
+  revalidateContributionPages,
+  saveNewContribution,
+  validateNewContribution,
+  validateReceipt,
+} from "@/lib/services/contribution-service";
+import {
   ThirdPartyReceiptData,
   readThirdPartyFormData,
   hasThirdPartyData,
 } from "@/lib/third-party-receipt";
 
-const ContributionSchema = z.object({
-  lotId: z.string().min(1, translations.errors.lotRequired),
-  type: z.enum(["maintenance", "works", "others"], {
-    message: translations.errors.typeRequired,
-  }),
-  amount: z.coerce.number().min(0, translations.errors.amountPositive),
-  date: z.string().min(1, translations.errors.dateValid),
-  description: z.string().optional(),
-  receiptNumber: z.string().optional(),
-  receiptFileId: z.string().nullable().optional(),
-  receiptFileUrl: z.string().nullable().optional(),
-  receiptFileName: z.string().nullable().optional(),
-});
-
-const CreateContribution = ContributionSchema;
 const UpdateContribution = ContributionSchema.extend({
   id: z.coerce.number().positive(translations.errors.required),
 });
 
 export type ContributionState = {
-  errors?: Partial<Record<string, string[]>>;
+  errors?: FieldErrors;
   message?: string | null;
   success?: boolean;
 };
-
-type ReceiptValidation =
-  | { success: true; data: ThirdPartyReceiptData }
-  | { success: false; errors: Partial<Record<string, string[]>> };
-
-/**
- * Validates the receipt fields and resolves the receiving account. Only
- * active accounts can be picked, except the one the contribution already
- * uses. Bank, last digits or Bre-B key (by transfer channel) and the
- * holder are copied from the account as a snapshot.
- */
-async function validateReceipt(
-  formData: FormData,
-  currentAccountId: string | null = null
-): Promise<ReceiptValidation> {
-  const result = ThirdPartyReceiptSchema.safeParse(
-    readThirdPartyFormData(formData)
-  );
-  if (!result.success) {
-    return { success: false, errors: result.error.flatten().fieldErrors };
-  }
-
-  const { receivingAccountId, paymentMethod, transferChannel } = result.data;
-  const account = receivingAccountId
-    ? await getReceivingAccountById(receivingAccountId)
-    : null;
-  if (!account || (!account.active && account.id !== currentAccountId)) {
-    return {
-      success: false,
-      errors: {
-        receivingAccountId: [
-          translations.thirdPartyReceipt.errors.receivingAccountInactive,
-        ],
-      },
-    };
-  }
-
-  // The chosen channel must match what the account has registered
-  if (transferChannel === "bre_b" && !account.breBKey) {
-    return {
-      success: false,
-      errors: {
-        transferChannel: [
-          translations.thirdPartyReceipt.errors.accountWithoutBreBKey,
-        ],
-      },
-    };
-  }
-  if (transferChannel === "bank_transfer" && !account.accountLast4) {
-    return {
-      success: false,
-      errors: {
-        transferChannel: [
-          translations.thirdPartyReceipt.errors.accountWithoutNumber,
-        ],
-      },
-    };
-  }
-
-  const isTransfer = paymentMethod === "transfer";
-  return {
-    success: true,
-    data: {
-      ...result.data,
-      // Cash does not enter the account: only the holder is printed
-      receivingBank: isTransfer ? account.bankName : null,
-      accountLast4:
-        transferChannel === "bank_transfer" ? account.accountLast4 : null,
-      receivingBreBKey: transferChannel === "bre_b" ? account.breBKey : null,
-      receivingHolderName: account.holderName,
-      receivingHolderDocType: account.holderDocType,
-      receivingHolderDocNumber: account.holderDocNumber,
-    },
-  };
-}
 
 export async function createContributionAction(
   prevState: ContributionState,
@@ -131,7 +45,8 @@ export async function createContributionAction(
   );
   if (adminError) return adminError;
 
-  const rawData = {
+  const validated = await validateNewContribution({
+    ...readThirdPartyFormData(formData),
     lotId: formData.get("lotId"),
     type: formData.get("type"),
     amount: formData.get("amount"),
@@ -141,19 +56,10 @@ export async function createContributionAction(
     receiptFileId: formData.get("receiptFileId"),
     receiptFileUrl: formData.get("receiptFileUrl"),
     receiptFileName: formData.get("receiptFileName"),
-  };
+  });
 
-  const validatedFields = CreateContribution.safeParse(rawData);
-  // Every new contribution needs its third-party receipt (DIAN evidence).
-  const receipt = await validateReceipt(formData);
-
-  if (!validatedFields.success || !receipt.success) {
-    const errors = {
-      ...(validatedFields.success
-        ? {}
-        : validatedFields.error.flatten().fieldErrors),
-      ...(receipt.success ? {} : receipt.errors),
-    };
+  if (!validated.success) {
+    const { errors } = validated;
     logger.error(
       "Contribution validation failed",
       new Error("Validation error"),
@@ -168,33 +74,8 @@ export async function createContributionAction(
     };
   }
 
-  const {
-    lotId,
-    type,
-    amount,
-    date,
-    description,
-    receiptNumber,
-    receiptFileId,
-    receiptFileUrl,
-    receiptFileName,
-  } = validatedFields.data;
-
   try {
-    const result = await createContribution(
-      {
-        lotId,
-        type,
-        amount,
-        date,
-        description: description || "",
-        receiptNumber: receiptNumber || null,
-        receiptFileId: receiptFileId || null,
-        receiptFileUrl: receiptFileUrl || null,
-        receiptFileName: receiptFileName || null,
-      },
-      receipt.data
-    );
+    const result = await saveNewContribution(validated.data);
 
     if (!result) {
       logger.error(
@@ -223,10 +104,7 @@ export async function createContributionAction(
     };
   }
 
-  revalidatePath("/income");
-  revalidatePath("/accounts");
-  revalidatePath("/accounts/receipts");
-  revalidatePath("/");
+  revalidateContributionPages();
   actionTimer.end();
 
   return { message: `${translations.messages.created}.`, success: true };
@@ -294,7 +172,7 @@ export async function updateContributionAction(
   let receiptData: ThirdPartyReceiptData | undefined;
   if (existing.thirdPartyReceiptNumber || hasThirdPartyData(formData)) {
     const receipt = await validateReceipt(
-      formData,
+      readThirdPartyFormData(formData),
       existing.receivingAccountId ?? null
     );
     if (!receipt.success) {
@@ -349,10 +227,7 @@ export async function updateContributionAction(
     };
   }
 
-  revalidatePath("/income");
-  revalidatePath("/accounts");
-  revalidatePath("/accounts/receipts");
-  revalidatePath("/");
+  revalidateContributionPages();
   return { message: `${translations.messages.updated}.`, success: true };
 }
 
@@ -384,10 +259,7 @@ export async function deleteContributionAction(id: number) {
       };
     }
 
-    revalidatePath("/income");
-    revalidatePath("/accounts");
-    revalidatePath("/accounts/receipts");
-    revalidatePath("/");
+    revalidateContributionPages();
     return { message: `${translations.messages.deleted}.`, success: true };
   } catch (error) {
     return {
