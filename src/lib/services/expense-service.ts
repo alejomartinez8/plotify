@@ -31,11 +31,9 @@ export function validateNewExpense(input: Record<string, unknown>) {
       };
 }
 
-/** Saves a validated expense as pending. Returns null on failure. */
-export async function saveNewExpense(
-  expense: ValidExpense
-): Promise<Expense | null> {
-  return createExpense({
+/** Validated expense as it is stored, with empty optional fields. */
+export function toExpenseData(expense: ValidExpense) {
+  return {
     type: expense.type,
     amount: expense.amount,
     date: expense.date,
@@ -45,7 +43,14 @@ export async function saveNewExpense(
     receiptFileId: expense.receiptFileId || null,
     receiptFileUrl: expense.receiptFileUrl || null,
     receiptFileName: expense.receiptFileName || null,
-  });
+  };
+}
+
+/** Saves a validated expense as pending. Returns null on failure. */
+export async function saveNewExpense(
+  expense: ValidExpense
+): Promise<Expense | null> {
+  return createExpense(toExpenseData(expense));
 }
 
 /** Refreshes every page that shows expenses. */

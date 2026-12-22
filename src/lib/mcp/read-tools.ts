@@ -15,24 +15,11 @@ import {
   listReceivingAccounts,
   searchLots,
 } from "./queries";
+import { failure, text } from "./tool-result";
 
 const t = translations.mcp;
 
 const annotations = { readOnlyHint: true, openWorldHint: false };
-
-const text = (value: unknown): CallToolResult => ({
-  content: [
-    {
-      type: "text",
-      text: typeof value === "string" ? value : JSON.stringify(value),
-    },
-  ],
-});
-
-const failure = (message: string): CallToolResult => ({
-  ...text(message),
-  isError: true,
-});
 
 /** Runs a query; a failure reaches Claude as an error, never as empty data. */
 async function run(
