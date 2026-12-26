@@ -12,6 +12,7 @@ import {
   MCP_LOGIN_PATH,
   MCP_SCOPE,
   getAppOrigin,
+  getGoogleClient,
   getMcpResource,
   isAllowedClientMetadataUrl,
 } from "./config";
@@ -56,8 +57,7 @@ function createMcpAuth() {
     advanced: { cookiePrefix: "plotify-mcp" },
     socialProviders: {
       google: {
-        clientId: process.env.GOOGLE_CLIENT_ID!,
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+        ...getGoogleClient(),
         prompt: "select_account",
       },
     },

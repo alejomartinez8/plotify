@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   getAppOrigin,
+  getGoogleClient,
   getMcpResource,
   isAllowedClientMetadataUrl,
 } from "./config";
@@ -31,6 +32,30 @@ describe("getAppOrigin", () => {
     expect(
       getMcpResource(env({ NEXTAUTH_URL: "https://plotify.example" }))
     ).toBe("https://plotify.example/api/mcp");
+  });
+});
+
+describe("getGoogleClient", () => {
+  const app = { GOOGLE_CLIENT_ID: "app-id", GOOGLE_CLIENT_SECRET: "app-key" };
+
+  it("uses the MCP's own client when both values are set", () => {
+    expect(
+      getGoogleClient(
+        env({
+          ...app,
+          MCP_GOOGLE_CLIENT_ID: "mcp-id\n",
+          MCP_GOOGLE_CLIENT_SECRET: "mcp-key",
+        })
+      )
+    ).toEqual({ clientId: "mcp-id", clientSecret: "mcp-key" });
+  });
+
+  it("uses the app's client when the pair is incomplete or missing", () => {
+    const expected = { clientId: "app-id", clientSecret: "app-key" };
+    expect(getGoogleClient(env(app))).toEqual(expected);
+    expect(
+      getGoogleClient(env({ ...app, MCP_GOOGLE_CLIENT_ID: "mcp-id" }))
+    ).toEqual(expected);
   });
 });
 

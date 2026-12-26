@@ -225,6 +225,7 @@
 > reports by talking to Claude. See `docs/MCP_SERVER.md`.
 
 - ✅ **Sign-in** _(2026-12-21)_ - OAuth server for Claude, admin-only, with a `whoami` test tool
+- ✅ **Own Google client** _(2026-12-26)_ - The MCP sign-in can use a Google client separate from the web app's
 - [ ] Verify the connection from claude.ai in production
 - ✅ **Shared services** _(2026-12-22)_ - Contribution/expense creation and WhatsApp reports usable outside the web forms
 - ✅ **Read tools** _(2026-12-22)_ - Lots, balances, pending, missing files, possible duplicates and WhatsApp reports

@@ -24,6 +24,27 @@ export function getMcpResource(env: NodeJS.ProcessEnv = process.env): string {
 }
 
 /**
+ * Google client used to sign in to the MCP. It can have its own, separate
+ * from the web app's. The pair is taken whole: an id with the secret of
+ * another client never works.
+ */
+export function getGoogleClient(env: NodeJS.ProcessEnv = process.env): {
+  clientId: string;
+  clientSecret: string;
+} {
+  if (env.MCP_GOOGLE_CLIENT_ID && env.MCP_GOOGLE_CLIENT_SECRET) {
+    return {
+      clientId: env.MCP_GOOGLE_CLIENT_ID.trim(),
+      clientSecret: env.MCP_GOOGLE_CLIENT_SECRET.trim(),
+    };
+  }
+  return {
+    clientId: env.GOOGLE_CLIENT_ID!,
+    clientSecret: env.GOOGLE_CLIENT_SECRET!,
+  };
+}
+
+/**
  * Whether a Client ID Metadata Document may register an MCP client. Only
  * Claude is accepted, so no other application can ask for access.
  */

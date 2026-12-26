@@ -48,8 +48,10 @@ All of them are read-only.
 1. In Google Cloud Console, open the OAuth client the app already uses and add
    this authorized redirect URI:
    `https://<your-domain>/api/mcp-auth/callback/google`
-2. Make sure `NEXTAUTH_URL` is set to the production URL. No new environment
-   variables are needed.
+   To use a different Google client only for the MCP, add the URI to that one
+   and set `MCP_GOOGLE_CLIENT_ID` and `MCP_GOOGLE_CLIENT_SECRET`. Both are
+   needed; otherwise the app's client is used.
+2. Make sure `NEXTAUTH_URL` is set to the production URL.
 3. Deploy. The migration only adds tables.
 4. In Claude, add a custom connector with `https://<your-domain>/api/mcp`.
 5. Ask Claude to run `whoami` from Plotify.
