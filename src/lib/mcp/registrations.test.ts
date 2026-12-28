@@ -228,6 +228,15 @@ describe("MCP registrations", () => {
         confirmationToken,
       },
     });
+    // Shown in the tables and printed on the DIAN receipt, respectively
+    expect(prisma.contribution.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ receiptNumber: "M123" }),
+    });
+    expect(prisma.contribution.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ paymentReference: "M123" }),
+      })
+    );
     expect(revalidatePath).toHaveBeenCalledWith("/income");
   });
 

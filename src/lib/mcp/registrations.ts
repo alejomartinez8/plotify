@@ -156,6 +156,9 @@ async function validateContributionInput(input: ContributionInput) {
     ...rest,
     ...payer,
     lotId: lot?.id ?? "",
+    // The number on the proof of payment: the tables show `receiptNumber`,
+    // and the DIAN receipt prints `paymentReference`.
+    receiptNumber: input.paymentReference?.trim(),
   });
 
   const errors: FieldErrors = {
@@ -190,6 +193,12 @@ async function findContributionDuplicates(
           ? [
               {
                 paymentReference: {
+                  equals: receipt.paymentReference,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                receiptNumber: {
                   equals: receipt.paymentReference,
                   mode: "insensitive" as const,
                 },

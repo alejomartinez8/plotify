@@ -133,6 +133,7 @@ export async function getLotStatement(lotNumber: string) {
       amount: c.amount,
       description: c.description,
       approvalStatus: c.approvalStatus,
+      receiptNumber: c.receiptNumber,
       hasReceiptFile: Boolean(c.receiptFileId || c.receiptFileUrl),
     })),
   };
