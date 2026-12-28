@@ -36,7 +36,7 @@ function renderTable(
       contributions={[{ ...contribution, ...overrides }]}
       lots={[]}
       incomeFilter="all"
-      coverage={{ 7: "Abr 2026" }}
+      coverage={{ 7: { text: "Abr 2026", repeatsNote: false } }}
       {...props}
     />
   );
@@ -63,6 +63,12 @@ describe("IncomeReceiptTable", () => {
     expect(
       screen.queryByRole("button", { name: a.openMenu })
     ).not.toBeInTheDocument();
+  });
+
+  it("hides a note that only repeats the covered quotas", () => {
+    renderTable({ coverage: { 7: { text: "Abr 2026", repeatsNote: true } } });
+    expect(screen.getByText("Abr 2026")).toBeInTheDocument();
+    expect(screen.queryByText("Nota")).not.toBeInTheDocument();
   });
 
   it("gives admins receipt, edit and delete actions", async () => {
