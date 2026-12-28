@@ -2,6 +2,9 @@ import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 import { translations } from "@/lib/translations";
 import { amountInWordsCOP } from "@/lib/number-to-words";
 import { docTypeLabel, formatDocId } from "@/lib/third-party-receipt";
+import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
+import { formatDateForStorage } from "@/lib/utils";
+import type { Contribution } from "@/types/contributions.types";
 
 const t = translations.thirdPartyReceipt;
 const p = t.pdf;
@@ -29,6 +32,38 @@ export interface ReceiptPdfData {
   receivingHolderDocNumber: string | null;
   workLocation: string | null;
   workDescription: string | null;
+}
+
+/** Receipt content of a contribution that already has its number. */
+export function toReceiptPdfData(
+  contribution: Contribution & { lot: { lotNumber: string } }
+): ReceiptPdfData {
+  return {
+    receiptNumber: contribution.thirdPartyReceiptNumber ?? "",
+    receptionDate: formatDateForStorage(contribution.date),
+    lotNumber: contribution.lot.lotNumber,
+    amount: contribution.amount,
+    payerDocType: contribution.payerDocType ?? null,
+    payerDocNumber: contribution.payerDocNumber ?? null,
+    payerName: contribution.payerName ?? null,
+    payerAddress: contribution.payerAddress ?? null,
+    payerMunicipality: contribution.payerMunicipality ?? null,
+    payerPhone: contribution.payerPhone ?? null,
+    payerEmail: contribution.payerEmail ?? null,
+    paymentMethod: contribution.paymentMethod ?? null,
+    paymentReference: contribution.paymentReference ?? null,
+    transferChannel: contribution.transferChannel ?? null,
+    receivingBank: contribution.receivingBank ?? null,
+    accountLast4: contribution.accountLast4 ?? null,
+    receivingBreBKey: contribution.receivingBreBKey ?? null,
+    receivingHolderName: contribution.receivingHolderName ?? null,
+    receivingHolderDocType: contribution.receivingHolderDocType ?? null,
+    receivingHolderDocNumber: contribution.receivingHolderDocNumber ?? null,
+    workLocation:
+      contribution.workLocation || RECEIPT_WORK_DEFAULTS.workLocation,
+    workDescription:
+      contribution.workDescription || RECEIPT_WORK_DEFAULTS.workDescription,
+  };
 }
 
 // Half letter, landscape (8.5" x 5.5")

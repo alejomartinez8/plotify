@@ -108,6 +108,35 @@ describe("ContributionModal", () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
+  it("closes and shows the warning when the receipt email failed", async () => {
+    vi.mocked(createContributionAction).mockResolvedValue({
+      success: true,
+      warning: t.receiptEmail.failed,
+    });
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <ContributionModal
+        onClose={onClose}
+        onSuccess={vi.fn()}
+        lots={lots}
+        defaultLotId="lot-1"
+      />
+    );
+
+    await fillRequiredFields(user);
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith(t.receiptEmail.failed)
+    );
+    expect(onClose).toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
   it("prefills the third-party data from the selected lot", async () => {
     const user = userEvent.setup();
     render(

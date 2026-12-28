@@ -14,7 +14,7 @@ interface ModalSubmitOptions<State extends ModalFormState> {
   /** Runs before the action, e.g. to upload a file and add its data. */
   prepare?: (formData: FormData) => Promise<void>;
   /** Runs only once the server confirms the record was saved. */
-  onSaved: (formData: FormData) => void;
+  onSaved: (formData: FormData, result: State) => void;
 }
 
 /**
@@ -48,7 +48,7 @@ export function useModalSubmit<State extends ModalFormState>({
       setState(result);
       if (result.success) {
         // Stay locked while the modal closes, so it can't be saved twice
-        onSaved(formData);
+        onSaved(formData, result);
         return;
       }
     } catch (error) {

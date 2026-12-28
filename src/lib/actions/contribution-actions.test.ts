@@ -35,6 +35,11 @@ const ACTIVE_ACCOUNT = {
   active: true,
 };
 
+const mockEmailReceipt = vi.fn();
+vi.mock("@/lib/services/receipt-email-service", () => ({
+  emailReceipt: (...args: unknown[]) => mockEmailReceipt(...args),
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
@@ -552,5 +557,66 @@ describe("deleteContributionAction", () => {
     expect(result.success).toBe(false);
     expect(result.message).toBe(translations.errors.cannotDeleteApproved);
     expect(mockDeleteContribution).not.toHaveBeenCalled();
+  });
+});
+
+describe("receipt emails", () => {
+  const NUMBERED = { id: 1, thirdPartyReceiptNumber: "RT-2026-001" };
+  const state = { message: null, errors: {} };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetReceivingAccountById.mockResolvedValue(ACTIVE_ACCOUNT);
+    mockEmailReceipt.mockResolvedValue("sent");
+    mockCreateContribution.mockResolvedValue(NUMBERED);
+    mockUpdateContribution.mockResolvedValue(NUMBERED);
+  });
+
+  it("emails the receipt of a new contribution", async () => {
+    const result = await createContributionAction(state, makeFormData());
+    expect(mockEmailReceipt).toHaveBeenCalledWith(1);
+    expect(result.warning).toBeUndefined();
+  });
+
+  it("emails nothing while the third party is pending", async () => {
+    mockCreateContribution.mockResolvedValue({ id: 1 });
+    await createContributionAction(state, makeFormData({ payerPending: "on" }));
+    expect(mockEmailReceipt).not.toHaveBeenCalled();
+  });
+
+  it("keeps the contribution saved and warns when the email fails", async () => {
+    mockEmailReceipt.mockResolvedValue("failed");
+    const result = await createContributionAction(state, makeFormData());
+    expect(result.success).toBe(true);
+    expect(result.warning).toBe(
+      translations.thirdPartyReceipt.receiptEmail.failed
+    );
+  });
+
+  it("emails the receipt when an edit completes the pending payer", async () => {
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({ paymentMethod: "transfer" })
+    );
+    await updateContributionAction(state, makeFormData({ id: "1" }));
+    expect(mockEmailReceipt).toHaveBeenCalledWith(1);
+  });
+
+  it.each([
+    [
+      "already had a receipt",
+      { paymentMethod: "transfer", thirdPartyReceiptNumber: "RT-2026-001" },
+    ],
+    ["is from before receipts existed", {}],
+  ])("emails nothing when the edited contribution %s", async (_, existing) => {
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution(existing)
+    );
+    const result = await updateContributionAction(
+      state,
+      makeFormData({ id: "1" })
+    );
+    expect(result.success).toBe(true);
+    expect(mockEmailReceipt).not.toHaveBeenCalled();
   });
 });

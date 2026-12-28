@@ -17,10 +17,13 @@ import {
   validateNewContribution,
   validateReceipt,
 } from "@/lib/services/contribution-service";
+import { emailReceipt } from "@/lib/services/receipt-email-service";
+import { Contribution } from "@/types/contributions.types";
 import {
   ThirdPartyReceiptData,
   readThirdPartyFormData,
   hasThirdPartyData,
+  isPayerPending,
 } from "@/lib/third-party-receipt";
 
 const UpdateContribution = ContributionSchema.extend({
@@ -31,7 +34,20 @@ export type ContributionState = {
   errors?: FieldErrors;
   message?: string | null;
   success?: boolean;
+  /** Saved, but something the user should know about went wrong. */
+  warning?: string;
 };
+
+/** Emails a newly numbered receipt; a failure never undoes the save. */
+async function emailNewReceipt(
+  contribution: Contribution
+): Promise<Pick<ContributionState, "warning">> {
+  if (!contribution.thirdPartyReceiptNumber) return {};
+  const result = await emailReceipt(contribution.id);
+  return result === "failed"
+    ? { warning: translations.thirdPartyReceipt.receiptEmail.failed }
+    : {};
+}
 
 export async function createContributionAction(
   prevState: ContributionState,
@@ -75,6 +91,7 @@ export async function createContributionAction(
     };
   }
 
+  let saved: Contribution;
   try {
     const result = await saveNewContribution(validated.data);
 
@@ -92,6 +109,7 @@ export async function createContributionAction(
         success: false,
       };
     }
+    saved = result;
   } catch (error) {
     const errorInstance =
       error instanceof Error ? error : new Error(String(error));
@@ -105,10 +123,15 @@ export async function createContributionAction(
     };
   }
 
+  const emailed = await emailNewReceipt(saved);
   revalidateContributionPages();
   actionTimer.end();
 
-  return { message: `${translations.messages.created}.`, success: true };
+  return {
+    message: `${translations.messages.created}.`,
+    success: true,
+    ...emailed,
+  };
 }
 
 export async function updateContributionAction(
@@ -204,6 +227,7 @@ export async function updateContributionAction(
     };
   }
 
+  let updated: Contribution;
   try {
     const result = await updateContribution(
       id,
@@ -227,6 +251,7 @@ export async function updateContributionAction(
         success: false,
       };
     }
+    updated = result;
   } catch (error) {
     return {
       message: `${translations.errors.database}: Failed to update contribution.`,
@@ -234,8 +259,17 @@ export async function updateContributionAction(
     };
   }
 
+  // Only when this edit completed a pending third party: other edits, and
+  // contributions from before receipts existed, never email anyone.
+  const emailed = isPayerPending(existing)
+    ? await emailNewReceipt(updated)
+    : {};
   revalidateContributionPages();
-  return { message: `${translations.messages.updated}.`, success: true };
+  return {
+    message: `${translations.messages.updated}.`,
+    success: true,
+    ...emailed,
+  };
 }
 
 export async function deleteContributionAction(id: number) {

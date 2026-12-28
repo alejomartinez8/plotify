@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { getContributionWithLot } from "@/lib/database/contributions";
-import { buildThirdPartyReceiptPdf } from "@/lib/pdf/third-party-receipt-pdf";
-import { formatDateForStorage } from "@/lib/utils";
+import {
+  buildThirdPartyReceiptPdf,
+  toReceiptPdfData,
+} from "@/lib/pdf/third-party-receipt-pdf";
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
-import { RECEIPT_WORK_DEFAULTS } from "@/lib/constants";
 
 /** GET: the third-party funds receipt PDF of a contribution (admin only). */
 export async function GET(
@@ -39,32 +40,7 @@ export async function GET(
       );
     }
 
-    const pdf = await buildThirdPartyReceiptPdf({
-      receiptNumber: contribution.thirdPartyReceiptNumber,
-      receptionDate: formatDateForStorage(contribution.date),
-      lotNumber: contribution.lot.lotNumber,
-      amount: contribution.amount,
-      payerDocType: contribution.payerDocType ?? null,
-      payerDocNumber: contribution.payerDocNumber ?? null,
-      payerName: contribution.payerName ?? null,
-      payerAddress: contribution.payerAddress ?? null,
-      payerMunicipality: contribution.payerMunicipality ?? null,
-      payerPhone: contribution.payerPhone ?? null,
-      payerEmail: contribution.payerEmail ?? null,
-      paymentMethod: contribution.paymentMethod ?? null,
-      paymentReference: contribution.paymentReference ?? null,
-      transferChannel: contribution.transferChannel ?? null,
-      receivingBank: contribution.receivingBank ?? null,
-      accountLast4: contribution.accountLast4 ?? null,
-      receivingBreBKey: contribution.receivingBreBKey ?? null,
-      receivingHolderName: contribution.receivingHolderName ?? null,
-      receivingHolderDocType: contribution.receivingHolderDocType ?? null,
-      receivingHolderDocNumber: contribution.receivingHolderDocNumber ?? null,
-      workLocation:
-        contribution.workLocation || RECEIPT_WORK_DEFAULTS.workLocation,
-      workDescription:
-        contribution.workDescription || RECEIPT_WORK_DEFAULTS.workDescription,
-    });
+    const pdf = await buildThirdPartyReceiptPdf(toReceiptPdfData(contribution));
 
     return new NextResponse(Buffer.from(pdf), {
       headers: {

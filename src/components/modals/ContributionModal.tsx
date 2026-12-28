@@ -106,7 +106,7 @@ export default function ContributionModal({
         });
       }
     },
-    onSaved: (formData) => {
+    onSaved: (formData, { warning }) => {
       const updatedContribution: Contribution = {
         id: contribution?.id || 0,
         lotId: formData.get("lotId") as string,
@@ -119,6 +119,7 @@ export default function ContributionModal({
       };
       onSuccess(updatedContribution, !!contribution);
       onClose();
+      if (warning) alert(warning);
     },
   });
   const isLoading = isUploading || isSubmitting;
