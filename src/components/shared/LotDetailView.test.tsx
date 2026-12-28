@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import LotDetailView from "@/components/shared/LotDetailView";
 import { Lot } from "@/types/lots.types";
 import { Contribution } from "@/types/contributions.types";
@@ -13,6 +14,11 @@ vi.mock("@/lib/actions/contribution-actions", () => ({
   deleteContributionAction: vi.fn(),
   createContributionAction: vi.fn(),
   updateContributionAction: vi.fn(),
+}));
+
+vi.mock("@/lib/actions/lot-actions", () => ({
+  createLotAction: vi.fn(),
+  updateLotAction: vi.fn(),
 }));
 
 vi.mock("@/lib/actions/third-party-receipt-actions", () => ({
@@ -35,6 +41,7 @@ const lotBase: Lot = {
   initialWorksDebt: 0,
   stage: 1,
   maintenanceActiveFrom: null,
+  payerName: "Luis Gómez",
 };
 
 const contributions: Contribution[] = [
@@ -88,5 +95,24 @@ describe("LotDetailView third-party receipts", () => {
     expect(screen.getByText("RT-2026-007")).toBeInTheDocument();
     expect(screen.queryByLabelText(t.shareReceipt)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(t.uploadSigned)).not.toBeInTheDocument();
+  });
+});
+
+describe("LotDetailView lot editing", () => {
+  it("lets admins open the lot form with its current third party", async () => {
+    const user = userEvent.setup();
+    renderView(true);
+    await user.click(
+      screen.getByRole("button", { name: translations.titles.editLot })
+    );
+    expect(screen.getByLabelText(translations.labels.owner)).toHaveValue("Ana");
+    expect(screen.getByLabelText(t.payerName)).toHaveValue("Luis Gómez");
+  });
+
+  it("does not offer lot editing to non-admins", () => {
+    renderView(false);
+    expect(
+      screen.queryByRole("button", { name: translations.titles.editLot })
+    ).not.toBeInTheDocument();
   });
 });
