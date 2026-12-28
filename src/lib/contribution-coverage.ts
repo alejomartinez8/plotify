@@ -1,25 +1,18 @@
+import { isNoteRedundant, monthIndex } from "@/lib/contribution-note";
 import { translations } from "@/lib/translations";
 import { countsTowardsQuotas, getLotQuotas, parseLocalDate } from "@/lib/utils";
 
 const t = translations.quotaCoverage;
 
-const MONTH_NAMES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
+export interface CoverageInfo {
+  /** Short text with the quotas the contribution covers */
+  text: string;
+  /** The written description only repeats that text */
+  repeatsNote: boolean;
+}
 
-/** Short text with the quotas each contribution covers, by contribution id. */
-export type ContributionCoverage = Record<number, string>;
+/** Coverage of each contribution, by contribution id. */
+export type ContributionCoverage = Record<number, CoverageInfo>;
 
 interface CoverageQuota {
   id: string;
@@ -35,6 +28,7 @@ interface CoverageContribution {
   type: string;
   amount: number;
   date: string;
+  description?: string | null;
 }
 
 interface CoverageLot {
@@ -64,9 +58,7 @@ interface CoveredQuota extends QuotaSlot {
 function parseMonth(description: string): number | null {
   const match = description.trim().match(/^([a-z]{3,})\.?\s+(\d{4})$/i);
   if (!match) return null;
-  const month = MONTH_NAMES.findIndex((name) =>
-    name.startsWith(match[1].toLowerCase())
-  );
+  const month = monthIndex(match[1]);
   return month < 0 ? null : Number(match[2]) * 12 + month;
 }
 
@@ -185,7 +177,18 @@ export function buildContributionCoverage(
         }
       }
       const text = describe(covered, left);
-      if (text) coverage[payment.id] = text;
+      if (!text) continue;
+      coverage[payment.id] = {
+        text,
+        repeatsNote: isNoteRedundant(payment.description ?? "", {
+          months: covered.flatMap(({ month }) => month ?? []),
+          labels: covered.flatMap(({ month, label }) =>
+            month === null ? label : []
+          ),
+          hasInstallment: covered.some((c) => c.portion === "installment"),
+          hasRemainder: covered.some((c) => c.portion === "remainder"),
+        }),
+      };
     }
   }
   return coverage;
