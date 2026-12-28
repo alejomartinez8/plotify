@@ -77,8 +77,7 @@ export const translations = {
   // Connection between Claude and Plotify (MCP server)
   mcp: {
     loginTitle: "Conectar Claude con Plotify",
-    loginDescription:
-      "Ingresa con tu cuenta de administrador para continuar.",
+    loginDescription: "Ingresa con tu cuenta de administrador para continuar.",
     loginError:
       "No se pudo iniciar sesión. Solo los administradores pueden conectar Claude. Vuelve a intentarlo desde Claude.",
     consentTitle: "Autorizar acceso",
@@ -234,9 +233,30 @@ export const translations = {
       driveFileId: "Id del archivo que devolvió Google Drive, no el enlace",
       driveFileName: "Nombre del archivo en Google Drive",
       confirmationToken: "Valor que devolvió la herramienta prepare_*",
-      allowDuplicate:
-        "true solo si el usuario confirma que no es un duplicado",
+      allowDuplicate: "true solo si el usuario confirma que no es un duplicado",
     },
+  },
+
+  // Quotas covered by each contribution
+  quotaCoverage: {
+    months: [
+      "Ene",
+      "Feb",
+      "Mar",
+      "Abr",
+      "May",
+      "Jun",
+      "Jul",
+      "Ago",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dic",
+    ],
+    initialDebt: "Saldo inicial",
+    installment: "abono",
+    remainder: "resto",
+    credit: "Saldo a favor",
   },
 
   // Common actions and buttons
@@ -259,6 +279,7 @@ export const translations = {
     approve: "Aprobar",
     unapprove: "Desaprobar",
     viewHistory: "Ver historial",
+    openMenu: "Abrir acciones",
   },
 
   // Common labels and fields
@@ -274,7 +295,8 @@ export const translations = {
     year: "Año",
     month: "Mes",
     actions: "Acciones",
-    receiptNumber: "Comprobante",
+    receiptNumber: "Referencia",
+    support: "Soporte",
     thirdPartyReceipt: "Recibo",
     receiptFile: "Comprobante",
     name: "Nombre",
@@ -854,7 +876,7 @@ export const translations = {
     phone: "Teléfono",
     email: "Correo",
     paymentMethod: "Medio",
-    paymentReference: "Referencia",
+    paymentReference: "Referencia en el recibo",
     receivingBank: "Banco receptor",
     accountLast4: "Últimos 4 dígitos de la cuenta",
     receivingAccount: "Cuenta receptora",

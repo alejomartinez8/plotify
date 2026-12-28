@@ -381,75 +381,92 @@ export interface QuotaLineStatus {
   year?: number;
 }
 
+interface QuotaInput {
+  id: string;
+  quotaType: string;
+  amount: number;
+  description: string | null;
+  dueDate: string | null;
+  stages: number[];
+}
+
+interface QuotaLotInput {
+  initialWorksDebt: number;
+  stage: number;
+  maintenanceActiveFrom?: string | null;
+}
+
+/**
+ * Quotas of a lot in the order payments cover them (oldest due date first).
+ * Includes future quotas so advance payments are allocated correctly.
+ */
+export function getLotQuotas<Q extends QuotaInput>(
+  quotaConfigs: Q[],
+  lot: QuotaLotInput
+): { maintenance: Q[]; works: Q[] } {
+  const activeFrom = lot.maintenanceActiveFrom
+    ? parseLocalDate(lot.maintenanceActiveFrom)
+    : null;
+  const byDueDate = (a: Q, b: Q) =>
+    parseLocalDate(a.dueDate!).getTime() - parseLocalDate(b.dueDate!).getTime();
+
+  return {
+    // Tied to a due date and to when the lot became active
+    maintenance: quotaConfigs
+      .filter((q) => q.quotaType === "maintenance" && q.dueDate)
+      .filter((q) => !activeFrom || parseLocalDate(q.dueDate!) >= activeFrom)
+      .sort(byDueDate),
+    // Works (e.g. portón, vías) are scoped to the lot's stage instead
+    works: quotaConfigs
+      .filter(
+        (q) =>
+          q.quotaType === "works" &&
+          q.dueDate &&
+          (q.stages || []).includes(lot.stage)
+      )
+      .sort(byDueDate),
+  };
+}
+
+/**
+ * Whether a payment counts towards the lot's quotas. Maintenance paid before
+ * the lot became active is kept as history but does not offset obligations.
+ */
+export function countsTowardsQuotas(
+  contribution: { type: string; date: Date | string },
+  lot: Pick<QuotaLotInput, "maintenanceActiveFrom">
+): boolean {
+  if (contribution.type === "works") return true;
+  if (contribution.type !== "maintenance") return false;
+  return (
+    !lot.maintenanceActiveFrom ||
+    parseLocalDate(contribution.date) >=
+      parseLocalDate(lot.maintenanceActiveFrom)
+  );
+}
+
 /**
  * Builds a per-quota paid/owed breakdown for a lot.
  * Uses oldest-debt-first allocation: contributions are applied to the earliest
  * quotas first. Works quotas include an optional initial-debt entry at the top.
  */
 export function buildQuotaBreakdown(
-  quotaConfigs: {
-    id: string;
-    quotaType: string;
-    amount: number;
-    description: string | null;
-    dueDate: string | null;
-    stages: number[];
-  }[],
+  quotaConfigs: QuotaInput[],
   contributions: { type: string; amount: number; date: Date | string }[],
-  lot: {
-    initialWorksDebt: number;
-    stage: number;
-    maintenanceActiveFrom?: string | null;
-  }
+  lot: QuotaLotInput
 ): QuotaLineStatus[] {
   const today = parseLocalDate(new Date());
-  const activeFrom = lot.maintenanceActiveFrom
-    ? parseLocalDate(lot.maintenanceActiveFrom)
-    : null;
-
-  // Maintenance quotas are tied to a due date (and to when the lot became
-  // active). Include past and future ones so advance payments are
-  // allocated correctly; future unpaid quotas are filtered out at the end.
-  const maintenanceQuotas = quotaConfigs
-    .filter((q) => q.quotaType === "maintenance" && q.dueDate)
-    .filter((q) => !activeFrom || parseLocalDate(q.dueDate!) >= activeFrom)
-    .sort(
-      (a, b) =>
-        parseLocalDate(a.dueDate!).getTime() -
-        parseLocalDate(b.dueDate!).getTime()
-    );
-
-  // Works quotas (e.g. portón, vías) are tied to a due date (like
-  // maintenance) and additionally scoped to the lot's stage. Include past
-  // and future ones so advance payments are allocated correctly; future
-  // unpaid quotas are filtered out at the end.
-  const worksQuotas = quotaConfigs
-    .filter(
-      (q) =>
-        q.quotaType === "works" &&
-        q.dueDate &&
-        (q.stages || []).includes(lot.stage)
-    )
-    .sort(
-      (a, b) =>
-        parseLocalDate(a.dueDate!).getTime() -
-        parseLocalDate(b.dueDate!).getTime()
-    );
-
-  // Maintenance obligations only count contributions from activeFrom onwards —
-  // pre-activation contributions are recorded historically but don't offset them.
-  const maintenancePaid = (
-    activeFrom
-      ? contributions.filter((c) => parseLocalDate(c.date) >= activeFrom)
-      : contributions
-  )
-    .filter((c) => c.type === "maintenance")
-    .reduce((s, c) => s + c.amount, 0);
-
-  // Works obligations apply from the lot's stage, regardless of when it joined.
-  const worksPaid = contributions
-    .filter((c) => c.type === "works")
-    .reduce((s, c) => s + c.amount, 0);
+  // Future unpaid quotas are filtered out at the end.
+  const { maintenance: maintenanceQuotas, works: worksQuotas } = getLotQuotas(
+    quotaConfigs,
+    lot
+  );
+  const paidFor = (type: string) =>
+    contributions
+      .filter((c) => c.type === type && countsTowardsQuotas(c, lot))
+      .reduce((sum, c) => sum + c.amount, 0);
+  const maintenancePaid = paidFor("maintenance");
+  const worksPaid = paidFor("works");
 
   const result: QuotaLineStatus[] = [];
 

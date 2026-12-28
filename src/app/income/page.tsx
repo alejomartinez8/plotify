@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { getLots } from "@/lib/database/lots";
+import { getQuotaConfigs } from "@/lib/database/quotas";
+import { buildCoverageForLots } from "@/lib/contribution-coverage";
 import { getContributions } from "@/lib/database/contributions";
 import IncomeView from "@/components/shared/IncomeView";
 import ErrorLayout from "@/components/layout/ErrorLayout";
@@ -41,12 +43,14 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
   }
   let allLots: Awaited<ReturnType<typeof getLots>>;
   let contributions: Awaited<ReturnType<typeof getContributions>>;
+  let quotaConfigs: Awaited<ReturnType<typeof getQuotaConfigs>>;
   let userRole: Awaited<ReturnType<typeof getUserRole>>;
 
   try {
-    [allLots, contributions, userRole] = await Promise.all([
+    [allLots, contributions, quotaConfigs, userRole] = await Promise.all([
       getLots(),
       getContributions(),
+      getQuotaConfigs(),
       getUserRole(),
     ]);
   } catch (error) {
@@ -61,10 +65,17 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
     );
   }
 
+  const lots = filterVisibleLots(allLots, visibleLotIds);
+  const visibleContributions = filterVisibleContributions(
+    contributions,
+    visibleLotIds
+  );
+
   return (
     <IncomeView
-      lots={filterVisibleLots(allLots, visibleLotIds)}
-      contributions={filterVisibleContributions(contributions, visibleLotIds)}
+      lots={lots}
+      contributions={visibleContributions}
+      coverage={buildCoverageForLots(quotaConfigs, visibleContributions, lots)}
       isAdmin={userRole === "admin"}
       isTreasurer={userRole === "treasurer"}
     />

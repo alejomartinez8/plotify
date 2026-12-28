@@ -180,7 +180,7 @@ export default function ExpenseTable({
                   >
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1">
-                        {translations.labels.receiptNumber}
+                        {translations.labels.support}
                         {getSortIcon("receiptNumber")}
                       </div>
                       {(() => {
@@ -225,7 +225,7 @@ export default function ExpenseTable({
                     <TableCell className="px-6 py-4">
                       <div className="font-medium">{expense.description}</div>
                       {expense.category && (
-                        <div className="text-muted-foreground text-xs mt-0.5">
+                        <div className="text-muted-foreground mt-0.5 text-xs">
                           {expense.category}
                         </div>
                       )}

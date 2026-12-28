@@ -2,24 +2,17 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import {
-  ChevronUp,
-  ChevronDown,
-  Edit,
-  Trash2,
-  FileText,
-  CheckCircle2,
-  RotateCcw,
-  History,
-} from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { Contribution } from "@/types/contributions.types";
+import { ContributionCoverage } from "@/lib/contribution-coverage";
 import { Lot } from "@/types/lots.types";
 import { translations } from "@/lib/translations";
 import { formatCurrency, formatDateForDisplay } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import TypeBadge from "@/components/shared/TypeBadge";
 import ApprovalStatusBadge from "@/components/shared/ApprovalStatusBadge";
+import ContributionDescriptionCell from "@/components/shared/ContributionDescriptionCell";
+import ContributionRowMenu from "@/components/shared/ContributionRowMenu";
+import SupportCell from "@/components/shared/SupportCell";
 import ThirdPartyReceiptCell from "@/components/shared/ThirdPartyReceiptCell";
 import {
   Table,
@@ -36,6 +29,8 @@ interface IncomeReceiptTableProps {
   contributions: Contribution[];
   lots: Lot[];
   incomeFilter: IncomeType;
+  /** Quotas covered by each contribution, by contribution id */
+  coverage?: ContributionCoverage;
   isAdmin?: boolean;
   isTreasurer?: boolean;
   onEdit?: (contribution: Contribution) => void;
@@ -45,19 +40,14 @@ interface IncomeReceiptTableProps {
   onViewHistory?: (contribution: Contribution) => void;
 }
 
-type SortField =
-  | "date"
-  | "lotId"
-  | "description"
-  | "type"
-  | "amount"
-  | "receiptNumber";
+type SortField = "date" | "lotId" | "description" | "amount" | "receiptNumber";
 type SortDirection = "asc" | "desc";
 
 export default function IncomeReceiptTable({
   contributions,
   lots,
   incomeFilter,
+  coverage,
   isAdmin = false,
   isTreasurer = false,
   onEdit,
@@ -113,12 +103,8 @@ export default function IncomeReceiptTable({
             : b.lotId.toString();
           break;
         case "description":
-          aValue = a.description;
-          bValue = b.description;
-          break;
-        case "type":
-          aValue = a.type;
-          bValue = b.type;
+          aValue = `${a.type} ${a.description}`;
+          bValue = `${b.type} ${b.description}`;
           break;
         case "amount":
           aValue = a.amount;
@@ -202,7 +188,7 @@ export default function IncomeReceiptTable({
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
+                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
                     onClick={() => handleSort("date")}
                   >
                     <div className="flex items-center gap-1">
@@ -211,16 +197,7 @@ export default function IncomeReceiptTable({
                     </div>
                   </TableHead>
                   <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("type")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.type}
-                      {getSortIcon("type")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
+                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
                     onClick={() => handleSort("lotId")}
                   >
                     <div className="flex items-center gap-1">
@@ -229,7 +206,7 @@ export default function IncomeReceiptTable({
                     </div>
                   </TableHead>
                   <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
+                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
                     onClick={() => handleSort("description")}
                   >
                     <div className="flex items-center gap-1">
@@ -238,7 +215,7 @@ export default function IncomeReceiptTable({
                     </div>
                   </TableHead>
                   <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-right font-semibold tracking-wide transition-colors select-none"
+                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-right font-semibold tracking-wide transition-colors select-none"
                     onClick={() => handleSort("amount")}
                   >
                     <div className="flex items-center justify-end gap-1">
@@ -247,12 +224,12 @@ export default function IncomeReceiptTable({
                     </div>
                   </TableHead>
                   <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
+                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
                     onClick={() => handleSort("receiptNumber")}
                   >
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1">
-                        {translations.labels.receiptNumber}
+                        {translations.labels.support}
                         {getSortIcon("receiptNumber")}
                       </div>
                       {(() => {
@@ -268,15 +245,17 @@ export default function IncomeReceiptTable({
                       })()}
                     </div>
                   </TableHead>
-                  <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
+                  <TableHead className="bg-muted/50 border-border border-b-2 px-3 py-3 text-left font-semibold tracking-wide">
                     {translations.labels.thirdPartyReceipt}
                   </TableHead>
-                  <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
+                  <TableHead className="bg-muted/50 border-border border-b-2 px-3 py-3 text-left font-semibold tracking-wide">
                     {translations.labels.reconciliation}
                   </TableHead>
                   {showActionsColumn && (
-                    <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-center font-semibold tracking-wide">
-                      {translations.labels.actions}
+                    <TableHead className="bg-muted border-border sticky right-0 border-b-2 px-2 py-4">
+                      <span className="sr-only">
+                        {translations.labels.actions}
+                      </span>
                     </TableHead>
                   )}
                 </TableRow>
@@ -291,15 +270,12 @@ export default function IncomeReceiptTable({
                         index % 2 === 0 ? "bg-background" : "bg-muted/20"
                       }`}
                     >
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-3 py-3">
                         <div className="font-medium">
                           {formatDateForDisplay(contribution.date)}
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <TypeBadge type={contribution.type} />
-                      </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-3 py-3">
                         {lotInfo ? (
                           <Link
                             href={`/income/${contribution.lotId}`}
@@ -313,112 +289,58 @@ export default function IncomeReceiptTable({
                           </div>
                         )}
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div className="font-medium">
-                          {contribution.description}
-                        </div>
+                      <TableCell className="px-3 py-3">
+                        <ContributionDescriptionCell
+                          contribution={contribution}
+                          coverage={coverage?.[contribution.id]}
+                        />
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-3 py-3 text-right">
                         <div className="font-semibold text-emerald-600">
                           {formatCurrency(contribution.amount)}
                         </div>
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <div className="text-muted-foreground flex items-center gap-2">
-                          {contribution.receiptFileUrl && (
-                            <div
-                              className="cursor-pointer rounded bg-green-100 p-1 transition-colors hover:bg-green-200"
-                              onClick={() =>
-                                window.open(
-                                  contribution.receiptFileUrl!,
-                                  "_blank"
-                                )
-                              }
-                              title={translations.actions.viewReceipt}
-                            >
-                              <FileText className="h-3.5 w-3.5 text-green-600" />
-                            </div>
-                          )}
-                          <span>{contribution.receiptNumber || "—"}</span>
-                        </div>
+                      <TableCell className="px-3 py-3">
+                        <SupportCell contribution={contribution} />
                       </TableCell>
-                      <TableCell className="px-6 py-4">
-                        <ThirdPartyReceiptCell
-                          contribution={contribution}
-                          lotNumber={lotInfo?.lotNumber}
-                          isAdmin={isAdmin}
-                        />
+                      <TableCell className="px-3 py-3">
+                        <ThirdPartyReceiptCell contribution={contribution} />
                       </TableCell>
-                      <TableCell className="px-6 py-4">
+                      <TableCell className="px-3 py-3">
                         <ApprovalStatusBadge
+                          iconOnly
                           status={contribution.approvalStatus}
                         />
                       </TableCell>
                       {showActionsColumn && (
-                        <TableCell className="px-6 py-4">
-                          <div className="flex items-center justify-center gap-1">
-                            {(isAdmin || isTreasurer) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => onViewHistory?.(contribution)}
-                                className="hover:bg-muted h-8 w-8 p-0"
-                                title={translations.actions.viewHistory}
-                              >
-                                <History className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {isTreasurer && (
-                              <>
-                                {contribution.approvalStatus !== "approved" && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => onApprove?.(contribution)}
-                                    className="h-8 w-8 p-0 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                    title={translations.actions.approve}
-                                  >
-                                    <CheckCircle2 className="h-4 w-4" />
-                                  </Button>
-                                )}
-                                {contribution.approvalStatus === "approved" && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => onUnapprove?.(contribution)}
-                                    className="h-8 w-8 p-0 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
-                                    title={translations.actions.unapprove}
-                                  >
-                                    <RotateCcw className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </>
-                            )}
-                            {isAdmin && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => onEdit?.(contribution)}
-                                  className="hover:bg-muted h-8 w-8 p-0"
-                                  title={`${translations.actions.edit} ${translations.labels.income.toLowerCase()}`}
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                {contribution.approvalStatus !== "approved" && (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => onDelete?.(contribution)}
-                                    className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                                    title={`${translations.actions.delete} ${translations.labels.income.toLowerCase()}`}
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </>
-                            )}
-                          </div>
+                        <TableCell className="bg-background sticky right-0 px-2 py-3 text-center">
+                          <ContributionRowMenu
+                            contribution={contribution}
+                            lotNumber={lotInfo?.lotNumber}
+                            isAdmin={isAdmin}
+                            onViewHistory={() => onViewHistory?.(contribution)}
+                            onApprove={
+                              isTreasurer &&
+                              contribution.approvalStatus !== "approved"
+                                ? () => onApprove?.(contribution)
+                                : undefined
+                            }
+                            onUnapprove={
+                              isTreasurer &&
+                              contribution.approvalStatus === "approved"
+                                ? () => onUnapprove?.(contribution)
+                                : undefined
+                            }
+                            onEdit={
+                              isAdmin ? () => onEdit?.(contribution) : undefined
+                            }
+                            onDelete={
+                              isAdmin &&
+                              contribution.approvalStatus !== "approved"
+                                ? () => onDelete?.(contribution)
+                                : undefined
+                            }
+                          />
                         </TableCell>
                       )}
                     </TableRow>
@@ -427,7 +349,7 @@ export default function IncomeReceiptTable({
                 {sortedContributions.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={showActionsColumn ? 9 : 8}
+                      colSpan={showActionsColumn ? 8 : 7}
                       className="px-6 py-12 text-center"
                     >
                       <div className="flex flex-col items-center gap-3">
@@ -453,19 +375,19 @@ export default function IncomeReceiptTable({
                     {/* Separator row */}
                     <TableRow>
                       <TableCell
-                        colSpan={showActionsColumn ? 9 : 8}
+                        colSpan={showActionsColumn ? 8 : 7}
                         className="border-muted border-t-2 p-0"
                       />
                     </TableRow>
                     {/* Totals row */}
                     <TableRow className="bg-muted/40 hover:bg-muted/50 transition-colors">
                       <TableCell
-                        className="px-6 py-4 font-semibold"
-                        colSpan={4}
+                        className="px-3 py-3 font-semibold"
+                        colSpan={3}
                       >
                         {translations.labels.total || "TOTAL GENERAL"}
                       </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
+                      <TableCell className="px-3 py-3 text-right">
                         <div className="font-bold text-emerald-600">
                           {formatCurrency(tableTotals.total)}
                         </div>
