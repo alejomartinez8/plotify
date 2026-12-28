@@ -9,7 +9,10 @@ import {
   type PaymentMethod,
   type TransferChannel,
 } from "@/types/third-party-receipt.types";
-import { formatDocId } from "@/lib/third-party-receipt";
+import {
+  accountTransferChannels,
+  formatDocId,
+} from "@/lib/third-party-receipt";
 import { Contribution } from "@/types/contributions.types";
 import { ReceivingAccount } from "@/types/receiving-accounts.types";
 import { getReceivingAccountsAction } from "@/lib/actions/receiving-account-actions";
@@ -90,6 +93,22 @@ export default function ReceiptDetailsSection({
   // With a single option there is nothing to choose
   const selectedAccountId =
     accountId || (accountOptions.length === 1 ? accountOptions[0].id : "");
+  const selectedAccount = accountOptions.find(
+    (account) => account.id === selectedAccountId
+  );
+  const channels = selectedAccount
+    ? accountTransferChannels(selectedAccount)
+    : [];
+  // An issued receipt keeps its channel: if the account no longer has it,
+  // show the field instead of silently changing the receipt
+  const savedChannelRemoved =
+    !!selectedAccount &&
+    selectedAccountId === defaults?.receivingAccountId &&
+    !!defaults.transferChannel &&
+    !channels.includes(transferChannel);
+  // With a single channel the server takes it from the account
+  const asksChannel =
+    isTransfer && (channels.length > 1 || savedChannelRemoved);
 
   return (
     <>
@@ -131,32 +150,6 @@ export default function ReceiptDetailsSection({
             />
             <FieldError messages={errors?.paymentReference} />
           </div>
-          {isTransfer && (
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="transferChannel">{t.transferChannel}</Label>
-              <Select
-                name="transferChannel"
-                value={transferChannel}
-                onValueChange={(value) =>
-                  setTransferChannel(value as TransferChannel)
-                }
-                required
-                disabled={disabled}
-              >
-                <SelectTrigger id="transferChannel" className="w-full">
-                  <SelectValue placeholder={t.transferChannel} />
-                </SelectTrigger>
-                <SelectContent>
-                  {TRANSFER_CHANNELS.map((channel) => (
-                    <SelectItem key={channel} value={channel}>
-                      {t.transferChannels[channel]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError messages={errors?.transferChannel} />
-            </div>
-          )}
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="receivingAccountId">
               {isTransfer ? t.receivingAccount : t.cashReceiver}
@@ -186,6 +179,32 @@ export default function ReceiptDetailsSection({
             )}
             <FieldError messages={errors?.receivingAccountId} />
           </div>
+          {asksChannel && (
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="transferChannel">{t.transferChannel}</Label>
+              <Select
+                name="transferChannel"
+                value={transferChannel}
+                onValueChange={(value) =>
+                  setTransferChannel(value as TransferChannel)
+                }
+                required
+                disabled={disabled}
+              >
+                <SelectTrigger id="transferChannel" className="w-full">
+                  <SelectValue placeholder={t.transferChannel} />
+                </SelectTrigger>
+                <SelectContent>
+                  {TRANSFER_CHANNELS.map((channel) => (
+                    <SelectItem key={channel} value={channel}>
+                      {t.transferChannels[channel]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldError messages={errors?.transferChannel} />
+            </div>
+          )}
         </div>
       </fieldset>
 

@@ -5,6 +5,7 @@ import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
 import {
   ThirdPartyReceiptData,
   ThirdPartyReceiptSchema,
+  accountTransferChannels,
 } from "@/lib/third-party-receipt";
 import { translations } from "@/lib/translations";
 import { Contribution } from "@/types/contributions.types";
@@ -37,8 +38,9 @@ export interface ValidContribution {
 /**
  * Validates the receipt fields and resolves the receiving account. Only
  * active accounts can be picked, except the one the contribution already
- * uses. Bank, last digits or Bre-B key (by transfer channel) and the
- * holder are copied from the account as a snapshot.
+ * uses. The transfer channel comes from the account, and is only asked for
+ * when the account has both. Bank, last digits or Bre-B key (by channel) and
+ * the holder are copied from the account as a snapshot.
  */
 export async function validateReceipt(
   input: Record<string, unknown>,
@@ -49,7 +51,8 @@ export async function validateReceipt(
     return { success: false, errors: result.error.flatten().fieldErrors };
   }
 
-  const { receivingAccountId, paymentMethod, transferChannel } = result.data;
+  const { receivingAccountId, paymentMethod } = result.data;
+  const isTransfer = paymentMethod === "transfer";
   const account = receivingAccountId
     ? await getReceivingAccountById(receivingAccountId)
     : null;
@@ -59,6 +62,22 @@ export async function validateReceipt(
       errors: {
         receivingAccountId: [
           translations.thirdPartyReceipt.errors.receivingAccountInactive,
+        ],
+      },
+    };
+  }
+
+  const channels = accountTransferChannels(account);
+  const transferChannel = isTransfer
+    ? (result.data.transferChannel ??
+      (channels.length === 1 ? channels[0] : null))
+    : null;
+  if (isTransfer && !transferChannel) {
+    return {
+      success: false,
+      errors: {
+        transferChannel: [
+          translations.thirdPartyReceipt.errors.transferChannelRequired,
         ],
       },
     };
@@ -86,11 +105,11 @@ export async function validateReceipt(
     };
   }
 
-  const isTransfer = paymentMethod === "transfer";
   return {
     success: true,
     data: {
       ...result.data,
+      transferChannel,
       // Cash does not enter the account: only the holder is printed
       receivingBank: isTransfer ? account.bankName : null,
       accountLast4:

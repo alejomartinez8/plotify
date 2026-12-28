@@ -8,6 +8,7 @@ import {
   TRANSFER_CHANNELS,
   DocType,
   ReceiptStatus,
+  TransferChannel,
   PayerFields,
 } from "@/types/third-party-receipt.types";
 
@@ -60,6 +61,17 @@ export function shouldMarkAsSent(status: string | null | undefined): boolean {
   return status === "registered";
 }
 
+/** Transfer channels a receiving account can take, from its own data. */
+export function accountTransferChannels(account: {
+  accountLast4?: string | null;
+  breBKey?: string | null;
+}): TransferChannel[] {
+  const channels: TransferChannel[] = [];
+  if (account.accountLast4) channels.push("bank_transfer");
+  if (account.breBKey) channels.push("bre_b");
+  return channels;
+}
+
 const trimmed = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
@@ -101,7 +113,8 @@ export const ThirdPartyReceiptSchema = z
       message: t.errors.paymentMethodRequired,
     }),
     paymentReference: optionalText(100),
-    // Transfers only (checked in superRefine); ignored for cash
+    // Transfers only; ignored for cash. Optional here: the contribution
+    // service takes it from the account when that has a single channel.
     transferChannel: z
       .preprocess(trimmed, z.union([z.literal(""), z.enum(TRANSFER_CHANNELS)]))
       .transform((value) => value || null),
@@ -131,13 +144,6 @@ export const ThirdPartyReceiptSchema = z
         code: "custom",
         path: ["receivingAccountId"],
         message: t.errors.receivingAccountRequired,
-      });
-    }
-    if (data.paymentMethod === "transfer" && !data.transferChannel) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["transferChannel"],
-        message: t.errors.transferChannelRequired,
       });
     }
   })

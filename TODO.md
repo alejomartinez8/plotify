@@ -194,6 +194,7 @@
 - ✅ Receipt PDF layout: payer data on the left, receiving account holder (name, ID, bank, key or last 4 digits, method, reference) on the right; amount and destination full width below; signatures on the same sides _(2026-12-13)_
 - ✅ New "Recibo" column in the contributions table and the lot payment history: third-party receipt number, status and PDF/signature actions, separated from the payment proof and the row actions _(2026-12-13)_
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
+- ✅ Transfer channel taken from the receiving account; only asked for when the account has both last digits and Bre-B key _(2026-12-28)_
 
 ### ✅ Bug Fixes
 
