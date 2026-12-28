@@ -127,15 +127,6 @@ export function registerReadTools(server: McpServer): void {
   );
 
   server.registerTool(
-    "list_receiving_accounts",
-    { ...t.tools.receivingAccounts, annotations },
-    () =>
-      run("list_receiving_accounts", async () =>
-        text({ accounts: await listReceivingAccounts() })
-      )
-  );
-
-  server.registerTool(
     "whatsapp_report",
     {
       ...t.tools.whatsappReport,
@@ -153,5 +144,17 @@ export function registerReadTools(server: McpServer): void {
         const report = await getLotReport(lotNumber, allYears);
         return report ? text(report) : failure(t.lotNotFound(lotNumber));
       })
+  );
+}
+
+/** Only useful to register contributions, so it goes with those tools. */
+export function registerReceivingAccountsTool(server: McpServer): void {
+  server.registerTool(
+    "list_receiving_accounts",
+    { ...t.tools.receivingAccounts, annotations },
+    () =>
+      run("list_receiving_accounts", async () =>
+        text({ accounts: await listReceivingAccounts() })
+      )
   );
 }

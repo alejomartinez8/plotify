@@ -70,26 +70,29 @@ export const translations = {
     copyLink: "Copiar enlace",
     copied: "Copiado",
     hasPassword: "Con contraseña",
-    adminRequired:
-      "Solo los administradores pueden conectar Claude con Plotify.",
+    roleRequired:
+      "Solo los administradores y el Tesorero pueden conectar Claude con Plotify.",
   },
 
   // Connection between Claude and Plotify (MCP server)
   mcp: {
     loginTitle: "Conectar Claude con Plotify",
-    loginDescription: "Ingresa con tu cuenta de administrador para continuar.",
+    loginDescription:
+      "Ingresa con tu cuenta de administrador o Tesorero para continuar.",
     loginError:
-      "No se pudo iniciar sesión. Solo los administradores pueden conectar Claude. Vuelve a intentarlo desde Claude.",
+      "No se pudo iniciar sesión. Solo los administradores y el Tesorero pueden conectar Claude. Vuelve a intentarlo desde Claude.",
     consentTitle: "Autorizar acceso",
     consentDescription: (clientName: string) =>
       `${clientName} podrá consultar y registrar información en Plotify a tu nombre.`,
+    consentReadOnly: (clientName: string) =>
+      `${clientName} podrá consultar la información de Plotify a tu nombre. No podrá registrar, cambiar ni aprobar nada.`,
     consentRedirect: "Al autorizar volverás a",
     consentInvalid:
       "Esta solicitud no es válida o ya venció. Vuelve a intentarlo desde Claude.",
     allow: "Autorizar",
     deny: "Cancelar",
     requestError: "No se pudo completar la solicitud. Intenta de nuevo.",
-    adminRequired: "Se requiere el rol de administrador en Plotify.",
+    roleRequired: "Se requiere el rol de administrador o Tesorero en Plotify.",
     whoamiTitle: "Ver mi cuenta",
     whoamiDescription:
       "Muestra con qué cuenta y rol está conectado Claude a Plotify.",

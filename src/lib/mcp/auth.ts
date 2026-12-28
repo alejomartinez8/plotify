@@ -5,22 +5,18 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import prisma from "@/lib/prisma";
-import { getRoleForEmail } from "@/lib/auth";
+import { canUseMcp } from "./access";
 import { passwordSignIn } from "./password-sign-in";
 import {
   MCP_AUTH_BASE_PATH,
   MCP_CONSENT_PATH,
   MCP_LOGIN_PATH,
-  MCP_SCOPE,
+  MCP_MANAGE_SCOPE,
+  MCP_READ_SCOPE,
   getAppOrigin,
   getMcpResource,
   isAllowedClientMetadataUrl,
 } from "./config";
-
-/** Only admins may connect Claude to Plotify. */
-export async function canUseMcp(email: string): Promise<boolean> {
-  return (await getRoleForEmail(email)) === "admin";
-}
 
 /**
  * The MCP only needs to know who signed in, so Google tokens are never
@@ -42,7 +38,14 @@ export function withoutProviderTokens<T extends object>(account: T) {
  */
 function createMcpAuth() {
   const resource = getMcpResource();
-  const scopes = ["openid", "profile", "email", "offline_access", MCP_SCOPE];
+  const scopes = [
+    "openid",
+    "profile",
+    "email",
+    "offline_access",
+    MCP_READ_SCOPE,
+    MCP_MANAGE_SCOPE,
+  ];
 
   return betterAuth({
     baseURL: getAppOrigin(),
@@ -87,6 +90,8 @@ function createMcpAuth() {
         resources: [
           { identifier: resource, name: "Plotify", allowedScopes: scopes },
         ],
+        // Without this, scopes added later never reach the stored resource
+        resourceSeedMode: "merge",
         scopes,
       }),
       cimd({

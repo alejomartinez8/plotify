@@ -1,16 +1,19 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { translations } from "@/lib/translations";
-import { registerReadTools } from "./read-tools";
+import type { McpRole } from "./access";
+import { registerReadTools, registerReceivingAccountsTool } from "./read-tools";
 import { registerWriteTools } from "./write-tools";
 
 const t = translations.mcp;
 
 export interface McpActor {
   email: string;
-  role: "admin";
+  role: McpRole;
+  /** Without it, the tools that save or prepare a change do not exist. */
+  canRegister: boolean;
 }
 
-/** Builds the MCP server for one request, acting as the signed-in admin. */
+/** Builds the MCP server for one request, acting as the signed-in person. */
 export function createPlotifyMcpServer(actor: McpActor): McpServer {
   const server = new McpServer({ name: "plotify", version: "1.0.0" });
 
@@ -32,7 +35,10 @@ export function createPlotifyMcpServer(actor: McpActor): McpServer {
   );
 
   registerReadTools(server);
-  registerWriteTools(server, actor.email);
+  if (actor.canRegister) {
+    registerReceivingAccountsTool(server);
+    registerWriteTools(server, actor.email);
+  }
 
   return server;
 }
