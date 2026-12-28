@@ -90,6 +90,15 @@ describe("googleOAuthService error logs", () => {
     expect(output).not.toContain("secret-refresh-token");
   });
 
+  it("treats a file Drive does not show to the app as already deleted", async () => {
+    driveCall.mockRejectedValue(
+      Object.assign(new Error("File not found"), { code: 404 })
+    );
+    await expect(
+      googleOAuthService.deleteFile("file-1")
+    ).resolves.toBeUndefined();
+  });
+
   it("refuses to use the previous person's Drive without a Google session", async () => {
     vi.mocked(getGoogleTokens).mockResolvedValue(null);
 

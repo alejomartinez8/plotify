@@ -113,7 +113,12 @@ export const translations = {
     notConfirmed:
       "Los datos no coinciden con lo que se preparó y no se guardó nada. Prepara el registro otra vez y pide confirmación.",
     registeredNextStep:
-      "Quedó pendiente de aprobación del Tesorero. El archivo del comprobante se adjunta en la web, editando el registro.",
+      "Quedó pendiente de aprobación del Tesorero. Si el usuario envió el comprobante, adjúntalo con attach_receipt_file.",
+    attachError:
+      "No se pudo confirmar que el archivo quedó adjunto. Reintenta con los mismos datos.",
+    alreadyHasFile:
+      "El registro ya tiene otro comprobante y no se cambió. Reemplazarlo solo es posible en la web.",
+    recordNotFound: "No existe un registro con ese número.",
     // Names and descriptions Claude reads to choose a tool
     tools: {
       prepareContribution: {
@@ -135,6 +140,11 @@ export const translations = {
         title: "Registrar gasto",
         description:
           "Guarda un gasto ya preparado. Úsala solo después de mostrar el resumen de prepare_expense y de que el usuario lo confirme. Envía exactamente los mismos datos.",
+      },
+      attachReceiptFile: {
+        title: "Adjuntar comprobante",
+        description:
+          "Enlaza un archivo de Google Drive con un aporte o gasto que no tiene comprobante. Antes, sube el archivo con el conector de Google Drive a la carpeta del año, dentro de Ingresos o Gastos, con un nombre como 2026-12-13_lote-20_001.jpeg, y compártelo como lector con cualquiera que tenga el enlace, igual que hace la web. Sin ese permiso, el Tesorero no podrá verlo.",
       },
       searchLots: {
         title: "Buscar lotes",
@@ -201,6 +211,10 @@ export const translations = {
         "Dato del aportante. Omítelo para usar el guardado en el lote; envíalo solo si el usuario lo da",
       payerPending:
         "true solo si el usuario pide dejar el tercero pendiente. Descarta los datos del aportante, incluso los del lote",
+      attachKind: "Tipo de registro: contribution (aporte) o expense (gasto)",
+      attachRecordId: "Id del registro, según create_* o list_missing_files",
+      driveFileId: "Id del archivo que devolvió Google Drive, no el enlace",
+      driveFileName: "Nombre del archivo en Google Drive",
       confirmationToken: "Valor que devolvió la herramienta prepare_*",
       allowDuplicate:
         "true solo si el usuario confirma que no es un duplicado",

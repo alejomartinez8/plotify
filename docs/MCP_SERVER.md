@@ -42,6 +42,17 @@ Registration, in two steps:
 | `prepare_contribution`, `prepare_expense` | Validate and return a summary, errors, possible duplicates and a `confirmationToken`. Save nothing |
 | `create_contribution`, `create_expense` | Save the confirmed data as `pending` |
 
+Receipt file, after registering:
+
+| Tool | Does |
+| --- | --- |
+| `attach_receipt_file` | Links a Drive file to a contribution or expense that has none |
+
+- Claude does not send attachments to custom connectors, so it uploads the file
+  with its own Google Drive connector and passes the file ID here.
+- Plotify only has the `drive.file` scope: it can link that file but not delete
+  it. Removing it in the web app clears the link and leaves the file in Drive.
+
 - The token signs the exact data shown, for that person and tool. If anything
   changes, `create_*` refuses and the record must be prepared again.
 - The token is stored, unique, in `mcp_audit_log` in the same transaction as the

@@ -237,7 +237,8 @@
 - ✅ **Shared services** _(2026-12-22)_ - Contribution/expense creation and WhatsApp reports usable outside the web forms
 - ✅ **Read tools** _(2026-12-22)_ - Lots, balances, pending, missing files, possible duplicates and WhatsApp reports
 - ✅ **Registration** _(2026-12-22)_ - Two-step contributions and expenses, duplicate check, safe retries and audit log
-- [ ] Page to attach the receipt file from a link
+- ✅ **Receipt file** _(2026-12-28)_ - Claude uploads it with the Google Drive connector and `attach_receipt_file` links it
+- [ ] Verify the upload from a claude.ai chat, on web and phone
 - [ ] Read-only access for the Treasurer, once the read tools are proven
 
 ### ✅ Lot editing fixes _(2026-12-28)_

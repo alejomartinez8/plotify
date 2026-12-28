@@ -7,6 +7,7 @@ import {
   PAYMENT_METHODS,
   TRANSFER_CHANNELS,
 } from "@/types/third-party-receipt.types";
+import { ATTACHABLE_KINDS, attachReceiptFile } from "./attachments";
 import {
   prepareContribution,
   prepareExpense,
@@ -119,7 +120,10 @@ function registrationResult(
   }
 }
 
-/** Registers the tools that create records, always as pending. */
+/**
+ * Registers the tools that create records, always as pending, and the one
+ * that links their receipt file.
+ */
 export function registerWriteTools(
   server: McpServer,
   actorEmail: string
@@ -184,5 +188,39 @@ export function registerWriteTools(
           })
         )
       )
+  );
+
+  server.registerTool(
+    "attach_receipt_file",
+    {
+      ...t.tools.attachReceiptFile,
+      inputSchema: z.object({
+        kind: z.enum(ATTACHABLE_KINDS).describe(t.inputs.attachKind),
+        recordId: z.number().int().positive().describe(t.inputs.attachRecordId),
+        driveFileId: z
+          .string()
+          .regex(/^[\w-]{10,100}$/)
+          .describe(t.inputs.driveFileId),
+        fileName: z
+          .string()
+          .trim()
+          .min(1)
+          .max(200)
+          .describe(t.inputs.driveFileName),
+      }),
+      annotations: createAnnotations,
+    },
+    (input) =>
+      run("attach_receipt_file", t.attachError, async () => {
+        const result = await attachReceiptFile(actorEmail, input);
+        switch (result.status) {
+          case "attached":
+            return text(result);
+          case "has_file":
+            return failure({ ...result, message: t.alreadyHasFile });
+          case "not_found":
+            return failure({ ...result, message: t.recordNotFound });
+        }
+      })
   );
 }
