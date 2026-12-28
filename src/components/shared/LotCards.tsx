@@ -40,12 +40,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/Table";
+import LotPayerPendingIcon from "@/components/shared/LotPayerPendingIcon";
 import LotModal from "@/components/modals/LotModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { deleteLotAction } from "@/lib/actions/lot-actions";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isLotPayerPending } from "@/lib/third-party-receipt";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 interface LotWithSummary extends Lot {
@@ -281,6 +283,9 @@ export default function LotCards({
                       <span className="text-primary flex-shrink-0 text-sm font-bold sm:text-base">
                         {lot.lotNumber}
                       </span>
+                      {isAdmin && isLotPayerPending(lot) && (
+                        <LotPayerPendingIcon />
+                      )}
                       {lot.balance ? (
                         <span
                           className={`inline-flex rounded-full px-1.5 py-0.5 text-xs font-medium sm:px-2 sm:font-semibold ${getStatusColor(lot.balance.status)}`}
@@ -499,6 +504,7 @@ export default function LotCards({
               <TableCell>
                 <div className="flex items-center gap-1.5">
                   <span className="font-medium">{lot.lotNumber}</span>
+                  {isAdmin && isLotPayerPending(lot) && <LotPayerPendingIcon />}
                 </div>
                 <div className="text-muted-foreground text-sm">{lot.owner}</div>
                 {lot.maintenanceActiveFrom && (

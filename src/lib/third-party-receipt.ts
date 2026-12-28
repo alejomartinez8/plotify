@@ -73,6 +73,23 @@ export function isPayerPending(contribution: {
   return !!contribution.paymentMethod && !contribution.thirdPartyReceiptNumber;
 }
 
+/** Payer data a receipt cannot be issued without. */
+export const REQUIRED_PAYER_FIELDS = [
+  "payerDocType",
+  "payerDocNumber",
+  "payerName",
+  "payerAddress",
+  "payerMunicipality",
+] as const satisfies readonly (keyof PayerFields)[];
+
+/**
+ * Whether the lot still lacks payer data that a receipt needs, no matter if
+ * it has contributions. Phone and email are optional.
+ */
+export function isLotPayerPending(lot: Partial<PayerFields>): boolean {
+  return REQUIRED_PAYER_FIELDS.some((field) => !lot[field]?.trim());
+}
+
 const EMPTY_PAYER: PayerFields = {
   payerDocType: null,
   payerDocNumber: null,
