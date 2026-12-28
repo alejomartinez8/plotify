@@ -1,5 +1,7 @@
-/** Scope an MCP client must be granted to call the Plotify tools. */
-export const MCP_SCOPE = "plotify:manage";
+/** Query Plotify. Granted to admins and to the Treasurer. */
+export const MCP_READ_SCOPE = "plotify:read";
+/** Query and register. It includes MCP_READ_SCOPE; only for admins. */
+export const MCP_MANAGE_SCOPE = "plotify:manage";
 
 export const MCP_AUTH_BASE_PATH = "/api/mcp-auth";
 /** Relative to MCP_AUTH_BASE_PATH. */

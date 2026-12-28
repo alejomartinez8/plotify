@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./auth", () => ({ canUseMcp: vi.fn().mockResolvedValue(true) }));
+vi.mock("@/lib/auth", () => ({
+  getRoleForEmail: vi.fn().mockResolvedValue("admin"),
+}));
 vi.mock("@/lib/prisma", () => {
   const table = () => ({
     findMany: vi.fn(),
@@ -38,7 +40,7 @@ async function rpc(method: string, params: object) {
       },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     }),
-    { sub: "user-1" }
+    { sub: "user-1", scope: "plotify:manage" }
   );
   const body = await response.text();
   const data = body.match(/^data: (.*)$/m)?.[1] ?? body;

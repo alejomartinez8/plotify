@@ -1,6 +1,6 @@
 # MCP Server (Claude connector)
 
-Lets an admin operate Plotify from Claude. It lives in this app and uses the
+Lets an admin operate Plotify from Claude, and the Treasurer query it. It lives in this app and uses the
 same database.
 
 > Status: sign-in, read tools, and registration of contributions and expenses.
@@ -11,7 +11,7 @@ same database.
 - `/api/mcp-auth/*` is the OAuth server that issues those tokens (Better Auth,
   `src/lib/mcp/auth.ts`). NextAuth still handles the web app; it cannot issue
   tokens to other applications.
-- `/mcp/login` and `/mcp/consent` are the pages an admin sees while connecting.
+- `/mcp/login` and `/mcp/consent` are the pages people see while connecting.
 - Tables are prefixed with `mcp_` and are independent from `users`.
 
 ## Tools
@@ -27,7 +27,7 @@ Read-only:
 | `list_pending` | Records the Treasurer has not approved |
 | `list_missing_files` | Records without a receipt file |
 | `list_possible_duplicates` | Contributions and expenses that may be repeated |
-| `list_receiving_accounts` | Active receiving accounts |
+| `list_receiving_accounts` | Active receiving accounts (admins only) |
 | `whatsapp_report` | Same text as the WhatsApp buttons |
 
 - Queries live in `src/lib/mcp/queries.ts`. They do not use the `src/lib/database`
@@ -96,8 +96,15 @@ login is not used.
 
 ## Security rules
 
-- Only the `admin` role can connect. The role is read on every request, so
-  removing an admin takes effect immediately.
+- Admins can use every tool. The Treasurer can only use the read-only ones;
+  the rest do not exist for that role, and approving is only possible in the web
+  app. Lot owners cannot connect.
+- The role is read on every request, so removing or changing it takes effect
+  immediately.
+- `plotify:read` grants queries and `plotify:manage` also grants registration.
+  Claude asks for both, and the consent page grants the Treasurer only the first.
+  Registering needs the admin role and `plotify:manage`. A Treasurer who becomes
+  an admin has to connect again to register.
 - Only Claude can register as a client (`ALLOWED_CLIENT_HOSTS` in
   `src/lib/mcp/config.ts`).
 - Google tokens are not stored in the MCP tables.

@@ -39,7 +39,7 @@ export function passwordSignIn(options: {
           }
           if (!(await options.canSignIn(login.email))) {
             throw new APIError("FORBIDDEN", {
-              message: translations.password.adminRequired,
+              message: translations.password.roleRequired,
             });
           }
 

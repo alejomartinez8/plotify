@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/Button";
 import { mcpAuthClient } from "@/lib/mcp/auth-client";
 import { translations } from "@/lib/translations";
 
-export function McpConsentActions() {
+interface McpConsentActionsProps {
+  /** Scopes to grant, which may be fewer than the client asked for. */
+  scopes: string[];
+}
+
+export function McpConsentActions({ scopes }: McpConsentActionsProps) {
   const [isPending, setIsPending] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -13,7 +18,10 @@ export function McpConsentActions() {
     setIsPending(true);
     setFailed(false);
     // On success the auth client sends the browser back to Claude
-    const { error } = await mcpAuthClient.oauth2.consent({ accept });
+    const { error } = await mcpAuthClient.oauth2.consent({
+      accept,
+      ...(accept && { scope: scopes.join(" ") }),
+    });
     if (error) {
       setFailed(true);
       setIsPending(false);

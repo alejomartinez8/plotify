@@ -241,7 +241,7 @@
 - ✅ **Third party of a lot** _(2026-12-28)_ - `prepare_lot_payer` and `update_lot_payer`, with confirmation
 - ✅ **Receipt number** _(2026-12-28)_ - Saved in the Comprobante column when registering, and `set_receipt_number` for existing records
 - [ ] Verify the upload from a claude.ai chat, on web and phone
-- [ ] Read-only access for the Treasurer, once the read tools are proven
+- ✅ **Read-only access for the Treasurer** _(2026-12-28)_ - Own OAuth scope and consent text; registration tools do not exist for that role
 
 ### ✅ Lot editing fixes _(2026-12-28)_
 
