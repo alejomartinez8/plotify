@@ -506,6 +506,15 @@ class GoogleOAuthService {
       });
       console.log("File deleted successfully from Google Drive:", fileId);
     } catch (error) {
+      // Drive answers 404 for files that are gone or that another app
+      // uploaded, such as the ones Claude attaches. This app cannot delete
+      // them, and that must not keep the record tied to the file.
+      if (Number((error as { code?: string | number } | null)?.code) === 404) {
+        logger.warn("File not available in Google Drive, only unlinked", {
+          component: "GoogleDrive",
+        });
+        return;
+      }
       logDriveError("Error deleting file from Google Drive:", error);
       throw new Error("Failed to delete file from Google Drive");
     }

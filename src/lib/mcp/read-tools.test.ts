@@ -105,12 +105,12 @@ describe("MCP read tools", () => {
     vi.mocked(prisma.quotaConfig.findMany).mockResolvedValue([quota] as never);
   });
 
-  it("marks every tool except create_* as read-only", async () => {
+  it("marks every tool as read-only except the ones that save", async () => {
     const { tools } = await rpc("tools/list", {});
-    expect(tools).toHaveLength(13);
+    expect(tools).toHaveLength(14);
     for (const tool of tools) {
       expect(tool.annotations.readOnlyHint, tool.name).toBe(
-        !tool.name.startsWith("create_")
+        !/^(create|attach)_/.test(tool.name)
       );
       expect(tool.description, tool.name).toBeTruthy();
     }
