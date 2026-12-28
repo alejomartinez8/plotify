@@ -1,12 +1,26 @@
 import { google } from "googleapis";
 import { Readable } from "stream";
 import { getGoogleTokens } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 interface DriveFile {
   id: string;
   name: string;
   url: string;
   downloadUrl: string;
+}
+
+/**
+ * Google API errors carry the whole request, including the user's tokens.
+ * Never print the error object: log only its message and code.
+ */
+function logDriveError(message: string, error: unknown): void {
+  const errorInstance =
+    error instanceof Error ? error : new Error(String(error));
+  logger.error(message, errorInstance, {
+    component: "GoogleDrive",
+    code: (error as { code?: string | number } | null)?.code,
+  });
 }
 
 class GoogleOAuthService {
@@ -26,7 +40,7 @@ class GoogleOAuthService {
       this.drive = google.drive({ version: "v3", auth: this.oauth2Client });
       console.log("Google OAuth service initialized successfully");
     } catch (error) {
-      console.error("Error initializing Google OAuth service:", error);
+      logDriveError("Error initializing Google OAuth service:", error);
       throw error;
     }
   }
@@ -48,7 +62,7 @@ class GoogleOAuthService {
         console.warn("No Google Drive credentials available in session");
       }
     } catch (error) {
-      console.error("Error loading Google credentials:", error);
+      logDriveError("Error loading Google credentials:", error);
       throw new Error(
         "Google Drive authentication required. Please sign in again."
       );
@@ -77,7 +91,7 @@ class GoogleOAuthService {
       this.oauth2Client.setCredentials(tokens);
       return tokens;
     } catch (error) {
-      console.error("Error getting tokens:", error);
+      logDriveError("Error getting tokens:", error);
       throw error;
     }
   }
@@ -176,7 +190,7 @@ class GoogleOAuthService {
 
       return nextCounter;
     } catch (error) {
-      console.error("Error getting file counter:", error);
+      logDriveError("Error getting file counter:", error);
       // Fallback to timestamp-based counter if API fails
       return Date.now() % 1000;
     }
@@ -242,7 +256,7 @@ class GoogleOAuthService {
       );
       return typeFolderId;
     } catch (error) {
-      console.error("Error creating folder structure:", error);
+      logDriveError("Error creating folder structure:", error);
       console.log("Falling back to root folder");
       return rootFolderId; // Fallback to root folder
     }
@@ -287,7 +301,7 @@ class GoogleOAuthService {
 
       return folders[0]?.id || null;
     } catch (error) {
-      console.error("Error finding folder:", error);
+      logDriveError("Error finding folder:", error);
       return null;
     }
   }
@@ -337,7 +351,7 @@ class GoogleOAuthService {
 
       return response.data.id;
     } catch (error) {
-      console.error(`Error creating folder '${name}':`, error);
+      logDriveError(`Error creating folder '${name}':`, error);
 
       // If creation failed, try one more time to find existing folder
       const existingFolder = await this.findFolder(name, parentId);
@@ -412,15 +426,7 @@ class GoogleOAuthService {
         downloadUrl: response.data.webContentLink || directImageUrl,
       };
     } catch (error) {
-      console.error("Error uploading file to Google Drive:", error);
-      console.error("Error details:", {
-        message: error instanceof Error ? error.message : "Unknown error",
-        stack: error instanceof Error ? error.stack : null,
-        // @ts-ignore
-        code: error?.code,
-        // @ts-ignore
-        errors: error?.errors,
-      });
+      logDriveError("Error uploading file to Google Drive:", error);
       throw new Error(
         `Failed to upload file to Google Drive: ${error instanceof Error ? error.message : "Unknown error"}`
       );
@@ -487,7 +493,7 @@ class GoogleOAuthService {
       console.log("OAuth upload successful:", result);
       return result;
     } catch (error) {
-      console.error("Error in OAuth uploadReceipt:", error);
+      logDriveError("Error in OAuth uploadReceipt:", error);
       throw error;
     }
   }
@@ -505,7 +511,7 @@ class GoogleOAuthService {
       });
       console.log("File deleted successfully from Google Drive:", fileId);
     } catch (error) {
-      console.error("Error deleting file from Google Drive:", error);
+      logDriveError("Error deleting file from Google Drive:", error);
       throw new Error("Failed to delete file from Google Drive");
     }
   }
@@ -575,7 +581,7 @@ class GoogleOAuthService {
 
       console.log("Receipt deletion completed successfully");
     } catch (error) {
-      console.error("Error in deleteReceiptFile:", error);
+      logDriveError("Error in deleteReceiptFile:", error);
       throw new Error(
         `Failed to delete receipt: ${error instanceof Error ? error.message : "Unknown error"}`
       );
@@ -602,7 +608,7 @@ class GoogleOAuthService {
         downloadUrl: response.data.webContentLink || directImageUrl,
       };
     } catch (error) {
-      console.error("Error getting file metadata:", error);
+      logDriveError("Error getting file metadata:", error);
       throw new Error("Failed to get file metadata");
     }
   }

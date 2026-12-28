@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { googleOAuthService } from "@/lib/services/google-oauth-service";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 export async function DELETE(req: NextRequest) {
   try {
@@ -61,7 +62,11 @@ export async function DELETE(req: NextRequest) {
       message: "Receipt deleted successfully",
     });
   } catch (error) {
-    console.error("Receipt deletion error:", error);
+    logger.error(
+      "Receipt deletion error",
+      error instanceof Error ? error : new Error(String(error)),
+      { component: "DELETE /api/receipts/delete" }
+    );
 
     return NextResponse.json(
       {
