@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import {
   LotPayerSchema,
   PAYER_FORM_FIELDS,
+  REQUIRED_PAYER_FIELDS,
   docTypeLabel,
 } from "@/lib/third-party-receipt";
 import { translations } from "@/lib/translations";
@@ -22,15 +23,6 @@ type PayerField = (typeof PAYER_FORM_FIELDS)[number];
 export type LotPayerInput = { lotNumber?: string } & Partial<
   Record<PayerField, string>
 >;
-
-/** What a receipt cannot be issued without. */
-const RECEIPT_FIELDS: PayerField[] = [
-  "payerDocType",
-  "payerDocNumber",
-  "payerName",
-  "payerAddress",
-  "payerMunicipality",
-];
 
 const pickPayer = (source: Record<PayerField, string | null>) =>
   Object.fromEntries(
@@ -97,7 +89,7 @@ export async function prepareLotPayer(
   if (!change.success) return { ready: false as const, errors: change.errors };
 
   const { lot, before, after, changed } = change;
-  const missing = RECEIPT_FIELDS.filter((field) => !after[field]);
+  const missing = REQUIRED_PAYER_FIELDS.filter((field) => !after[field]);
   return {
     ready: true as const,
     lotNumber: lot.lotNumber,

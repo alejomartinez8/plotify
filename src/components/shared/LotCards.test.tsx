@@ -151,6 +151,51 @@ describe("LotCards", () => {
     ).toBeInTheDocument();
   });
 
+  describe("pending third party", () => {
+    const payer = {
+      payerDocType: "CC",
+      payerDocNumber: "8060571",
+      payerName: "Ana",
+      payerAddress: "Calle 1",
+      payerMunicipality: "Guarne",
+    };
+    const label = translations.thirdPartyReceipt.payerPending;
+
+    function renderWithPayers(isAdmin: boolean) {
+      return render(
+        <LotCards
+          lots={[{ ...lots[0], ...payer }, lots[1]]}
+          contributions={[]}
+          lotBalances={lotBalances}
+          isAdmin={isAdmin}
+        />
+      );
+    }
+
+    it("marks only the lots without a third party, in both views", async () => {
+      const user = userEvent.setup();
+      renderWithPayers(true);
+
+      expect(screen.getByRole("img", { name: label }).closest("a")).toBe(
+        screen.getByText("Beto").closest("a")
+      );
+
+      await user.click(screen.getByTitle(translations.labels.viewAsList));
+      expect(
+        screen.getByRole("img", { name: label }).closest("tr")
+      ).toHaveTextContent("Beto");
+    });
+
+    it("hides the mark from non-admins", async () => {
+      const user = userEvent.setup();
+      renderWithPayers(false);
+      expect(screen.queryByRole("img", { name: label })).toBeNull();
+
+      await user.click(screen.getByTitle(translations.labels.viewAsList));
+      expect(screen.queryByRole("img", { name: label })).toBeNull();
+    });
+  });
+
   it("shows the empty state when there are no lots", () => {
     render(
       <LotCards lots={[]} contributions={[]} lotBalances={[]} isAdmin={false} />

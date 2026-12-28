@@ -4,6 +4,7 @@ import {
   normalizeDocNumber,
   isValidDocNumber,
   shouldMarkAsSent,
+  isLotPayerPending,
   ThirdPartyReceiptSchema,
   LotPayerSchema,
   buildReceiptsCsv,
@@ -33,6 +34,28 @@ describe("formatDocId", () => {
     expect(formatDocId("CC", "8060571")).toBe("C.C. 8.060.571");
     expect(formatDocId("NIT", "900123456-7")).toBe("NIT 900123456-7");
     expect(formatDocId("CC", null)).toBe("");
+  });
+});
+
+describe("isLotPayerPending", () => {
+  const payer = {
+    payerDocType: "CC",
+    payerDocNumber: "8060571",
+    payerName: "Ana",
+    payerAddress: "Calle 1",
+    payerMunicipality: "Guarne",
+    payerPhone: null,
+    payerEmail: null,
+  };
+
+  it("is false once the receipt data is complete, without phone or email", () => {
+    expect(isLotPayerPending(payer)).toBe(false);
+  });
+
+  it("is true when the lot has no payer or an incomplete one", () => {
+    expect(isLotPayerPending({})).toBe(true);
+    expect(isLotPayerPending({ ...payer, payerAddress: null })).toBe(true);
+    expect(isLotPayerPending({ ...payer, payerName: " " })).toBe(true);
   });
 });
 
