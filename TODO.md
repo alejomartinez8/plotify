@@ -242,6 +242,10 @@
 - ✅ **Tolerant payer phone** - Dots, special dashes and invisible pasted characters are ignored
 - [ ] Same value-keeping fix for the quota and user forms
 
+### ✅ Preview deployments disabled _(2026-12-28)_
+
+- ✅ Turned off in the Vercel project settings: sign-in only works on allowed domains, and preview builds ran `prisma migrate deploy`
+
 ### 🎯 **Current System Capabilities**
 
 **For Admins:**

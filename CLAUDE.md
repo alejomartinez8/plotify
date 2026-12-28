@@ -32,7 +32,7 @@ A Next.js application for community cash management with multi-fund architecture
 - **Frontend**: Next.js 16 with React 19.1.0, TypeScript, TailwindCSS
 - **Backend**: Next.js Server Actions with PostgreSQL
 - **Database**: PostgreSQL with Prisma ORM
-- **Deployment**: Vercel (auto-deploy from main branch)
+- **Deployment**: Vercel (auto-deploy from main branch; preview deployments are disabled in the Vercel project settings)
 - **UI**: Shadcn/ui components with Lucide icons
 
 ## Coding Standards
