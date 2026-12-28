@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useActionState,
-  useTransition,
-  useState,
-  useRef,
-} from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useReceiptUpload } from "@/hooks/useReceiptUpload";
+import { useModalSubmit } from "@/hooks/useModalSubmit";
 import { OtherIncome } from "@/types/other-income.types";
 import { ContributionType } from "@/types/contributions.types";
 import {
@@ -35,7 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { FileUpload } from "@/components/ui/FileUpload";
-import { cn, formatDateForStorage } from "@/lib/utils";
+import FormErrorSummary from "@/components/shared/FormErrorSummary";
+import { formatDateForStorage } from "@/lib/utils";
 
 interface OtherIncomeModalProps {
   otherIncome?: OtherIncome | null;
@@ -52,29 +48,18 @@ export default function OtherIncomeModal({
   const action = otherIncome
     ? updateOtherIncomeAction
     : createOtherIncomeAction;
-  const [state, formAction] = useActionState(action, initialState);
-  const [isPending, startTransition] = useTransition();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const submittingRef = useRef(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewFileName, setPreviewFileName] = useState<string | undefined>(
     otherIncome?.receiptFileName || undefined
   );
   const { uploadReceipt, isUploading } = useReceiptUpload();
-  const isLoading = isUploading || isPending || isSubmitting;
   const isLocked = otherIncome?.approvalStatus === "approved";
 
-  useEffect(() => {
-    if (state?.success) {
-      onClose();
-    }
-  }, [state, onClose]);
-
-  const handleSubmit = async (formData: FormData) => {
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-    setIsSubmitting(true);
-    try {
+  const { state, isSubmitting, handleSubmit } = useModalSubmit({
+    action,
+    initialState,
+    prepare: async (formData) => {
+      // Upload the new file OR preserve the existing receipt data
       if (selectedFile || (otherIncome && otherIncome.receiptFileId)) {
         await uploadReceipt({
           type: "otherIncome",
@@ -83,28 +68,22 @@ export default function OtherIncomeModal({
           existingRecord: otherIncome,
         });
       }
-
-      startTransition(() => {
-        const updatedOtherIncome: OtherIncome = {
-          id: otherIncome?.id || 0,
-          type: (formData.get("type") as ContributionType) || "others",
-          amount: parseFloat(formData.get("amount") as string),
-          date: formData.get("date") as string,
-          description: formData.get("description") as string,
-          receiptNumber: formData.get("receiptNumber") as string,
-          approvalStatus: otherIncome?.approvalStatus || "pending",
-        };
-        onSuccess(updatedOtherIncome, !!otherIncome);
-        formAction(formData);
-      });
-    } catch (error) {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-      const errorInstance =
-        error instanceof Error ? error : new Error(String(error));
-      alert(`Error: ${errorInstance.message}`);
-    }
-  };
+    },
+    onSaved: (formData) => {
+      const updatedOtherIncome: OtherIncome = {
+        id: otherIncome?.id || 0,
+        type: (formData.get("type") as ContributionType) || "others",
+        amount: parseFloat(formData.get("amount") as string),
+        date: formData.get("date") as string,
+        description: formData.get("description") as string,
+        receiptNumber: formData.get("receiptNumber") as string,
+        approvalStatus: otherIncome?.approvalStatus || "pending",
+      };
+      onSuccess(updatedOtherIncome, !!otherIncome);
+      onClose();
+    },
+  });
+  const isLoading = isUploading || isSubmitting;
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -119,22 +98,9 @@ export default function OtherIncomeModal({
 
         <form
           id="other-income-form"
-          action={handleSubmit}
+          onSubmit={handleSubmit}
           className="space-y-4"
         >
-          {state.message && (
-            <div
-              className={cn(
-                "mb-4 text-sm",
-                state.message.includes("successfully")
-                  ? "text-emerald-600"
-                  : "text-destructive"
-              )}
-            >
-              {state.message}
-            </div>
-          )}
-
           {otherIncome && (
             <input type="hidden" name="id" value={otherIncome.id} />
           )}
@@ -273,6 +239,7 @@ export default function OtherIncomeModal({
             onRemovePreview={() => setPreviewFileName(undefined)}
           />
         </form>
+        <FormErrorSummary state={state} />
         <DialogFooter>
           <Button
             type="button"

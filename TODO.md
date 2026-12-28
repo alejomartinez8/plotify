@@ -197,6 +197,9 @@
 
 ### ✅ Bug Fixes
 
+- ✅ **Contribution, expense and other income forms hid save errors**
+  _(2026-12-28)_: the modal closed before the server answered, so a rejected
+  record looked saved. It now stays open with the reason and the typed data
 - ✅ **WhatsApp lot report drops works quotas** _(2026-09-24)_: the
   "current year only" filter hid works quotas (e.g. portón) and their
   payments from previous years. The year filter now applies only to

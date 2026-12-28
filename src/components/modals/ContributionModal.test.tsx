@@ -174,4 +174,48 @@ describe("ContributionModal", () => {
       errors: {},
     });
   });
+
+  it("stays open with the error and the typed data when it is not saved", async () => {
+    const error = translations.thirdPartyReceipt.errors.accountWithoutNumber;
+    vi.mocked(createContributionAction).mockResolvedValueOnce({
+      message: "Validation failed",
+      success: false,
+      errors: { transferChannel: [error] },
+    });
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <ContributionModal
+        onClose={onClose}
+        onSuccess={onSuccess}
+        lots={lots}
+        defaultLotId="lot-1"
+      />
+    );
+
+    await fillRequiredFields(user);
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(error);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(translations.labels.amount)).toHaveValue(100);
+    expect(screen.getByLabelText(translations.labels.date)).toHaveValue(
+      "2026-01-01"
+    );
+
+    // The same form can be fixed and sent again, without a file
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    expect(createContributionAction).toHaveBeenCalledTimes(2);
+    const formData = vi.mocked(createContributionAction).mock
+      .calls[1][1] as FormData;
+    expect(formData.get("amount")).toBe("100");
+    expect(formData.get("receiptFileId")).toBeNull();
+  });
 });

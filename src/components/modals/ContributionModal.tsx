@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  useEffect,
-  useActionState,
-  useTransition,
-  useState,
-  useRef,
-} from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useReceiptUpload } from "@/hooks/useReceiptUpload";
+import { useModalSubmit } from "@/hooks/useModalSubmit";
 import { Lot } from "@/types/lots.types";
 import { Contribution, ContributionType } from "@/types/contributions.types";
 import {
@@ -35,9 +30,10 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { FileUpload } from "@/components/ui/FileUpload";
+import FormErrorSummary from "@/components/shared/FormErrorSummary";
 import PayerFieldsSection from "@/components/shared/PayerFieldsSection";
 import ReceiptDetailsSection from "@/components/shared/ReceiptDetailsSection";
-import { cn, formatDateForStorage } from "@/lib/utils";
+import { formatDateForStorage } from "@/lib/utils";
 
 interface ContributionModalProps {
   contribution?: Contribution | null;
@@ -60,16 +56,11 @@ export default function ContributionModal({
   const action = contribution
     ? updateContributionAction
     : createContributionAction;
-  const [state, formAction] = useActionState(action, initialState);
-  const [isPending, startTransition] = useTransition();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const submittingRef = useRef(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewFileName, setPreviewFileName] = useState<string | undefined>(
     contribution?.receiptFileName || undefined
   );
   const { uploadReceipt, isUploading } = useReceiptUpload();
-  const isLoading = isUploading || isPending || isSubmitting;
   const isLocked = contribution?.approvalStatus === "approved";
   const [selectedLotId, setSelectedLotId] = useState<string>(
     contribution?.lotId?.toString() || defaultLotId || ""
@@ -81,19 +72,11 @@ export default function ContributionModal({
     ? contribution
     : selectedLot;
 
-  useEffect(() => {
-    if (state?.success) {
-      onClose();
-    }
-  }, [state, onClose]);
-
-  const handleSubmit = async (formData: FormData) => {
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-    setIsSubmitting(true);
-
-    try {
-      // Handle receipt upload for new files OR preserve existing receipt data
+  const { state, isSubmitting, handleSubmit } = useModalSubmit({
+    action,
+    initialState,
+    prepare: async (formData) => {
+      // Upload the new file OR preserve the existing receipt data
       if (selectedFile || (contribution && contribution.receiptFileId)) {
         const selectedLot = lots.find(
           (lot) => lot.id === formData.get("lotId")
@@ -114,31 +97,23 @@ export default function ContributionModal({
           additionalData,
         });
       }
-
-      startTransition(() => {
-        const updatedContribution: Contribution = {
-          id: contribution?.id || 0,
-          lotId: formData.get("lotId") as string,
-          type: formData.get("type") as ContributionType,
-          amount: parseFloat(formData.get("amount") as string),
-          date: formData.get("date") as string,
-          description: formData.get("description") as string,
-          receiptNumber: formData.get("receiptNumber") as string,
-          approvalStatus: contribution?.approvalStatus || "pending",
-        };
-        onSuccess(updatedContribution, !!contribution);
-        formAction(formData);
-      });
-    } catch (error) {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-      const errorInstance =
-        error instanceof Error ? error : new Error(String(error));
-
-      // Show error to user
-      alert(`Error: ${errorInstance.message}`);
-    }
-  };
+    },
+    onSaved: (formData) => {
+      const updatedContribution: Contribution = {
+        id: contribution?.id || 0,
+        lotId: formData.get("lotId") as string,
+        type: formData.get("type") as ContributionType,
+        amount: parseFloat(formData.get("amount") as string),
+        date: formData.get("date") as string,
+        description: formData.get("description") as string,
+        receiptNumber: formData.get("receiptNumber") as string,
+        approvalStatus: contribution?.approvalStatus || "pending",
+      };
+      onSuccess(updatedContribution, !!contribution);
+      onClose();
+    },
+  });
+  const isLoading = isUploading || isSubmitting;
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -153,22 +128,9 @@ export default function ContributionModal({
 
         <form
           id="contribution-form"
-          action={handleSubmit}
+          onSubmit={handleSubmit}
           className="space-y-4"
         >
-          {state.message && (
-            <div
-              className={cn(
-                "mb-4 text-sm",
-                state.message.includes("successfully")
-                  ? "text-emerald-600"
-                  : "text-destructive"
-              )}
-            >
-              {state.message}
-            </div>
-          )}
-
           {contribution && (
             <input type="hidden" name="id" value={contribution.id} />
           )}
@@ -348,7 +310,9 @@ export default function ContributionModal({
           </div>
 
           <PayerFieldsSection
-            key={payerDefaults === contribution ? "contribution" : selectedLotId}
+            key={
+              payerDefaults === contribution ? "contribution" : selectedLotId
+            }
             defaults={payerDefaults}
             errors={state.errors}
             disabled={isLoading}
@@ -371,6 +335,7 @@ export default function ContributionModal({
             onRemovePreview={() => setPreviewFileName(undefined)}
           />
         </form>
+        <FormErrorSummary state={state} />
         <DialogFooter>
           <Button
             type="button"
@@ -380,11 +345,7 @@ export default function ContributionModal({
           >
             {translations.actions.cancel}
           </Button>
-          <Button
-            type="submit"
-            form="contribution-form"
-            disabled={isLoading}
-          >
+          <Button type="submit" form="contribution-form" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="animate-spin" />
