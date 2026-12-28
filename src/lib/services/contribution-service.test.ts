@@ -114,6 +114,38 @@ describe("contribution service", () => {
     });
   });
 
+  it("leaves the third party empty when it is pending", async () => {
+    const result = await validateNewContribution({
+      ...input,
+      payerPending: true,
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        receipt: {
+          payerDocType: null,
+          payerDocNumber: null,
+          payerName: null,
+          paymentMethod: "transfer",
+          receivingBank: "Bank",
+          accountLast4: "1234",
+        },
+      },
+    });
+  });
+
+  it("still needs the receiving account when the third party is pending", async () => {
+    const result = await validateNewContribution({
+      ...input,
+      payerPending: true,
+      receivingAccountId: "",
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errors: { receivingAccountId: expect.any(Array) },
+    });
+  });
+
   it("rejects an inactive receiving account", async () => {
     vi.mocked(getReceivingAccountById).mockResolvedValue({
       ...account,

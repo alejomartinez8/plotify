@@ -47,6 +47,7 @@ export async function createContributionAction(
 
   const validated = await validateNewContribution({
     ...readThirdPartyFormData(formData),
+    payerPending: formData.get("payerPending") === "on",
     lotId: formData.get("lotId"),
     type: formData.get("type"),
     amount: formData.get("amount"),
@@ -168,11 +169,17 @@ export async function updateContributionAction(
   // are certified by the Treasurer and locked for everyone, including Admin.
   // See docs/SPEC-TREASURER-ROLE.md, 7 and 8.
   // Receipt data is required once the contribution has a receipt number,
-  // and optional (but validated) on contributions registered before.
+  // and optional (but validated) on contributions registered before. The
+  // third party can stay pending only until the receipt gets its number.
   let receiptData: ThirdPartyReceiptData | undefined;
   if (existing.thirdPartyReceiptNumber || hasThirdPartyData(formData)) {
     const receipt = await validateReceipt(
-      readThirdPartyFormData(formData),
+      {
+        ...readThirdPartyFormData(formData),
+        payerPending:
+          !existing.thirdPartyReceiptNumber &&
+          formData.get("payerPending") === "on",
+      },
       existing.receivingAccountId ?? null
     );
     if (!receipt.success) {

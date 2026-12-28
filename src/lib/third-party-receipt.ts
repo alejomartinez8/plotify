@@ -61,6 +61,28 @@ export function shouldMarkAsSent(status: string | null | undefined): boolean {
   return status === "registered";
 }
 
+/**
+ * Whether the contribution still needs its third party. It has payment data
+ * but no receipt number, which is only assigned once the payer is known.
+ * Contributions from before receipts existed have neither.
+ */
+export function isPayerPending(contribution: {
+  paymentMethod?: string | null;
+  thirdPartyReceiptNumber?: string | null;
+}): boolean {
+  return !!contribution.paymentMethod && !contribution.thirdPartyReceiptNumber;
+}
+
+const EMPTY_PAYER: PayerFields = {
+  payerDocType: null,
+  payerDocNumber: null,
+  payerName: null,
+  payerAddress: null,
+  payerMunicipality: null,
+  payerPhone: null,
+  payerEmail: null,
+};
+
 /** Transfer channels a receiving account can take, from its own data. */
 export function accountTransferChannels(account: {
   accountLast4?: string | null;
@@ -83,10 +105,48 @@ const optionalText = (max: number) =>
     .preprocess(trimmed, z.string().max(max))
     .transform((value) => value || null);
 
+/** Payment method and destination: always known when money is received. */
+const paymentShape = {
+  paymentMethod: z.enum(PAYMENT_METHODS, {
+    message: t.errors.paymentMethodRequired,
+  }),
+  paymentReference: optionalText(100),
+  // Transfers only; ignored for cash. Optional here: the contribution
+  // service takes it from the account when that has a single channel.
+  transferChannel: z
+    .preprocess(trimmed, z.union([z.literal(""), z.enum(TRANSFER_CHANNELS)]))
+    .transform((value) => value || null),
+  // Transfers: account the money entered. Cash: whose holder received it.
+  receivingAccountId: requiredText(50, t.errors.receivingAccountRequired),
+  workLocation: optionalText(200).transform(
+    (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
+  ),
+  workDescription: optionalText(300).transform(
+    (value) => value ?? RECEIPT_WORK_DEFAULTS.workDescription
+  ),
+};
+
+/** Cash never has a transfer channel, whatever the form sent. */
+const dropChannelForCash = <
+  T extends { paymentMethod: string; transferChannel: string | null },
+>(
+  data: T
+): T =>
+  data.paymentMethod === "cash" ? { ...data, transferChannel: null } : data;
+
 /**
- * Fields the contribution form sends for the third-party funds receipt.
- * Every new contribution must carry them (DIAN evidence). No amount caps
- * are enforced here: that control stays manual.
+ * Receipt fields of a contribution saved before the third party is known:
+ * whatever payer data was sent is discarded, so nobody is recorded as the
+ * payer by mistake.
+ */
+export const PendingPayerReceiptSchema = z
+  .object(paymentShape)
+  .transform((data) => ({ ...dropChannelForCash(data), ...EMPTY_PAYER }));
+
+/**
+ * Fields the contribution form sends for the third-party funds receipt
+ * (DIAN evidence). No amount caps are enforced here: that control stays
+ * manual.
  */
 export const ThirdPartyReceiptSchema = z
   .object({
@@ -109,23 +169,7 @@ export const ThirdPartyReceiptSchema = z
         z.union([z.literal(""), z.email(t.errors.emailInvalid)])
       )
       .transform((value) => value || null),
-    paymentMethod: z.enum(PAYMENT_METHODS, {
-      message: t.errors.paymentMethodRequired,
-    }),
-    paymentReference: optionalText(100),
-    // Transfers only; ignored for cash. Optional here: the contribution
-    // service takes it from the account when that has a single channel.
-    transferChannel: z
-      .preprocess(trimmed, z.union([z.literal(""), z.enum(TRANSFER_CHANNELS)]))
-      .transform((value) => value || null),
-    // Transfers: account the money entered. Cash: whose holder received it.
-    receivingAccountId: optionalText(50),
-    workLocation: optionalText(200).transform(
-      (value) => value ?? RECEIPT_WORK_DEFAULTS.workLocation
-    ),
-    workDescription: optionalText(300).transform(
-      (value) => value ?? RECEIPT_WORK_DEFAULTS.workDescription
-    ),
+    ...paymentShape,
   })
   .superRefine((data, ctx) => {
     if (
@@ -139,33 +183,28 @@ export const ThirdPartyReceiptSchema = z
         message: t.errors.docNumberInvalid,
       });
     }
-    if (!data.receivingAccountId) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["receivingAccountId"],
-        message: t.errors.receivingAccountRequired,
-      });
-    }
   })
-  .transform((data) =>
-    data.paymentMethod === "cash" ? { ...data, transferChannel: null } : data
-  );
+  .transform(dropChannelForCash);
 
 export type ThirdPartyReceiptInput = z.infer<typeof ThirdPartyReceiptSchema>;
 
 /**
  * Receipt data as stored on the contribution: bank, last digits, Bre-B key
  * and holder are a snapshot of the receiving account, so issued receipts
- * never change.
+ * never change. The payer is empty while it is pending.
  */
-export type ThirdPartyReceiptData = ThirdPartyReceiptInput & {
-  receivingBank: string | null;
-  accountLast4: string | null;
-  receivingBreBKey: string | null;
-  receivingHolderName: string | null;
-  receivingHolderDocType: string | null;
-  receivingHolderDocNumber: string | null;
-};
+export type ThirdPartyReceiptData = Omit<
+  ThirdPartyReceiptInput,
+  keyof PayerFields
+> &
+  PayerFields & {
+    receivingBank: string | null;
+    accountLast4: string | null;
+    receivingBreBKey: string | null;
+    receivingHolderName: string | null;
+    receivingHolderDocType: string | null;
+    receivingHolderDocNumber: string | null;
+  };
 
 /**
  * Default payer stored on a lot. Every field is optional (lots can exist
@@ -268,7 +307,7 @@ export function hasThirdPartyData(formData: FormData): boolean {
   });
 }
 
-export function pickPayerFields(data: ThirdPartyReceiptInput): PayerFields {
+export function pickPayerFields(data: PayerFields): PayerFields {
   return {
     payerDocType: data.payerDocType,
     payerDocNumber: data.payerDocNumber,

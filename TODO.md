@@ -195,6 +195,7 @@
 - ✅ New "Recibo" column in the contributions table and the lot payment history: third-party receipt number, status and PDF/signature actions, separated from the payment proof and the row actions _(2026-12-13)_
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 - ✅ Transfer channel taken from the receiving account; only asked for when the account has both last digits and Bre-B key _(2026-12-28)_
+- ✅ Contributions can be saved without the third party: they show as "Tercero pendiente" (filter in Aportes) and get their receipt number once the payer is completed _(2026-12-28)_
 
 ### ✅ Bug Fixes
 

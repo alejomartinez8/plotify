@@ -8,6 +8,9 @@ import {
   ContributionState,
 } from "@/lib/actions/contribution-actions";
 import { translations } from "@/lib/translations";
+import { Contribution } from "@/types/contributions.types";
+
+const t = translations.thirdPartyReceipt;
 
 vi.mock("@/lib/actions/contribution-actions", () => ({
   createContributionAction: vi.fn(),
@@ -217,5 +220,78 @@ describe("ContributionModal", () => {
       .calls[1][1] as FormData;
     expect(formData.get("amount")).toBe("100");
     expect(formData.get("receiptFileId")).toBeNull();
+  });
+
+  it("saves without the third party when it is left pending", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContributionModal
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        lots={lots}
+        defaultLotId="lot-1"
+      />
+    );
+
+    await fillRequiredFields(user);
+    await user.click(screen.getByLabelText(t.payerPendingOption));
+    expect(screen.queryByLabelText(t.docNumber)).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+
+    await waitFor(() => {
+      expect(createContributionAction).toHaveBeenCalledTimes(1);
+    });
+    const formData = vi.mocked(createContributionAction).mock
+      .calls[0][1] as FormData;
+    expect(formData.get("payerPending")).toBe("on");
+    expect(formData.get("payerDocNumber")).toBeNull();
+  });
+
+  const existing: Contribution = {
+    id: 7,
+    lotId: "lot-1",
+    type: "works",
+    amount: 100,
+    date: "2026-01-01",
+    description: "",
+    approvalStatus: "pending",
+    paymentMethod: "transfer",
+    receivingAccountId: "acc-1",
+  };
+
+  it("opens a pending contribution without assuming the lot payer", async () => {
+    const user = userEvent.setup();
+    render(
+      <ContributionModal
+        contribution={existing}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        lots={lots}
+      />
+    );
+
+    expect(screen.getByLabelText(t.payerPendingOption)).toBeChecked();
+    expect(screen.queryByLabelText(t.docNumber)).not.toBeInTheDocument();
+
+    // Completing it offers the lot payer as a starting point
+    await user.click(screen.getByLabelText(t.payerPendingOption));
+    expect(screen.getByLabelText(t.docNumber)).toHaveValue("1037654321");
+  });
+
+  it("does not offer to leave it pending once the receipt has a number", () => {
+    render(
+      <ContributionModal
+        contribution={{ ...existing, thirdPartyReceiptNumber: "RT-2026-001" }}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+        lots={lots}
+      />
+    );
+
+    expect(
+      screen.queryByLabelText(t.payerPendingOption)
+    ).not.toBeInTheDocument();
   });
 });

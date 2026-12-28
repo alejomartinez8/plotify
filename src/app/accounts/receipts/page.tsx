@@ -1,5 +1,8 @@
 import { requireAdmin } from "@/lib/auth";
-import { getContributionsWithReceipts } from "@/lib/database/contributions";
+import {
+  countPendingPayers,
+  getContributionsWithReceipts,
+} from "@/lib/database/contributions";
 import { getReceivingAccounts } from "@/lib/database/receiving-accounts";
 import { isReceiptStatus } from "@/lib/third-party-receipt";
 import ReceiptsView from "@/components/shared/ReceiptsView";
@@ -44,12 +47,14 @@ export default async function ReceiptsPage({
 
   let contributions: Awaited<ReturnType<typeof getContributionsWithReceipts>>;
   let accounts: Awaited<ReturnType<typeof getReceivingAccounts>>;
+  let pendingPayerCount: number;
   try {
-    [contributions, accounts] = await Promise.all([
+    [contributions, accounts, pendingPayerCount] = await Promise.all([
       from <= to
         ? getContributionsWithReceipts({ from, to, status, receivingAccountId })
         : Promise.resolve([]),
       getReceivingAccounts(),
+      countPendingPayers(),
     ]);
   } catch (error) {
     return (
@@ -72,6 +77,7 @@ export default async function ReceiptsPage({
       accounts={accounts}
       receivingAccountId={receivingAccountId}
       isRangeValid={from <= to}
+      pendingPayerCount={pendingPayerCount}
     />
   );
 }

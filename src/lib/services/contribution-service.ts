@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createContribution } from "@/lib/database/contributions";
 import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
 import {
+  PendingPayerReceiptSchema,
   ThirdPartyReceiptData,
   ThirdPartyReceiptSchema,
   accountTransferChannels,
@@ -41,21 +42,22 @@ export interface ValidContribution {
  * uses. The transfer channel comes from the account, and is only asked for
  * when the account has both. Bank, last digits or Bre-B key (by channel) and
  * the holder are copied from the account as a snapshot.
+ * With `payerPending` the third party is left empty, to be completed later.
  */
 export async function validateReceipt(
   input: Record<string, unknown>,
   currentAccountId: string | null = null
 ): Promise<Validation<ThirdPartyReceiptData>> {
-  const result = ThirdPartyReceiptSchema.safeParse(input);
+  const result = input.payerPending
+    ? PendingPayerReceiptSchema.safeParse(input)
+    : ThirdPartyReceiptSchema.safeParse(input);
   if (!result.success) {
     return { success: false, errors: result.error.flatten().fieldErrors };
   }
 
   const { receivingAccountId, paymentMethod } = result.data;
   const isTransfer = paymentMethod === "transfer";
-  const account = receivingAccountId
-    ? await getReceivingAccountById(receivingAccountId)
-    : null;
+  const account = await getReceivingAccountById(receivingAccountId);
   if (!account || (!account.active && account.id !== currentAccountId)) {
     return {
       success: false,
@@ -124,7 +126,8 @@ export async function validateReceipt(
 
 /**
  * Checks everything a new contribution needs, without saving it. Every new
- * contribution needs its third-party receipt (DIAN evidence).
+ * contribution needs its third-party receipt data (DIAN evidence); only the
+ * payer can be left for later, with `payerPending`.
  */
 export async function validateNewContribution(
   input: Record<string, unknown>
