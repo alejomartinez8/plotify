@@ -197,6 +197,9 @@
 
 ### ✅ Bug Fixes
 
+- ✅ **Google tokens in production logs** _(2026-12-28)_: failed Drive
+  requests logged the whole error, refresh token included. Only the message
+  and code are logged now
 - ✅ **Contribution, expense and other income forms hid save errors**
   _(2026-12-28)_: the modal closed before the server answered, so a rejected
   record looked saved. It now stays open with the reason and the typed data
