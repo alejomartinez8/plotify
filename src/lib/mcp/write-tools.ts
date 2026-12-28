@@ -14,6 +14,7 @@ import {
   registerContribution,
   registerExpense,
 } from "./registrations";
+import { prepareLotPayer, updateLotPayer } from "./lot-payer";
 import { failure, text } from "./tool-result";
 
 const t = translations.mcp;
@@ -46,6 +47,16 @@ const recordFields = {
   date: optionalText(10, t.inputs.date),
 };
 
+const payerFields = (description: string) => ({
+  payerDocType: z.enum(DOC_TYPES).optional().describe(description),
+  payerDocNumber: optionalText(20, description),
+  payerName: optionalText(200, description),
+  payerAddress: optionalText(200, description),
+  payerMunicipality: optionalText(100, description),
+  payerPhone: optionalText(30, description),
+  payerEmail: optionalText(200, description),
+});
+
 const contributionFields = {
   lotNumber: optionalText(50, t.inputs.lotNumber),
   ...recordFields,
@@ -61,13 +72,7 @@ const contributionFields = {
   paymentReference: optionalText(100, t.inputs.paymentReference),
   receivingAccountId: optionalText(50, t.inputs.receivingAccountId),
   payerPending: z.boolean().optional().describe(t.inputs.payerPending),
-  payerDocType: z.enum(DOC_TYPES).optional().describe(t.inputs.payer),
-  payerDocNumber: optionalText(20, t.inputs.payer),
-  payerName: optionalText(200, t.inputs.payer),
-  payerAddress: optionalText(200, t.inputs.payer),
-  payerMunicipality: optionalText(100, t.inputs.payer),
-  payerPhone: optionalText(30, t.inputs.payer),
-  payerEmail: optionalText(200, t.inputs.payer),
+  ...payerFields(t.inputs.payer),
 };
 
 const expenseFields = {
@@ -80,6 +85,11 @@ const expenseFields = {
 const confirmationFields = {
   confirmationToken: z.string().max(200).describe(t.inputs.confirmationToken),
   allowDuplicate: z.boolean().default(false).describe(t.inputs.allowDuplicate),
+};
+
+const lotPayerFields = {
+  lotNumber: optionalText(50, t.inputs.lotNumber),
+  ...payerFields(t.inputs.lotPayer),
 };
 
 /**
@@ -121,8 +131,8 @@ function registrationResult(
 }
 
 /**
- * Registers the tools that create records, always as pending, and the one
- * that links their receipt file.
+ * Registers the tools that create records, always as pending, the one that
+ * links their receipt file, and the ones that edit the third party of a lot.
  */
 export function registerWriteTools(
   server: McpServer,
@@ -220,6 +230,48 @@ export function registerWriteTools(
             return failure({ ...result, message: t.alreadyHasFile });
           case "not_found":
             return failure({ ...result, message: t.recordNotFound });
+        }
+      })
+  );
+
+  server.registerTool(
+    "prepare_lot_payer",
+    {
+      ...t.tools.prepareLotPayer,
+      inputSchema: z.object(lotPayerFields),
+      annotations: prepareAnnotations,
+    },
+    (input) =>
+      run("prepare_lot_payer", t.queryError, async () =>
+        text(await prepareLotPayer(actorEmail, input))
+      )
+  );
+
+  server.registerTool(
+    "update_lot_payer",
+    {
+      ...t.tools.updateLotPayer,
+      inputSchema: z.object({
+        ...lotPayerFields,
+        confirmationToken: confirmationFields.confirmationToken,
+      }),
+      // It replaces the values the lot had
+      annotations: { ...createAnnotations, destructiveHint: true },
+    },
+    ({ confirmationToken, ...input }) =>
+      run("update_lot_payer", t.lotPayerError, async () => {
+        const result = await updateLotPayer(
+          actorEmail,
+          input,
+          confirmationToken
+        );
+        switch (result.status) {
+          case "updated":
+            return text(result);
+          case "not_confirmed":
+            return failure({ ...result, message: t.notConfirmed });
+          case "invalid":
+            return failure(result);
         }
       })
   );

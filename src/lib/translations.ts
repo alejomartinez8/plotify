@@ -114,6 +114,12 @@ export const translations = {
       "Los datos no coinciden con lo que se preparó y no se guardó nada. Prepara el registro otra vez y pide confirmación.",
     registeredNextStep:
       "Quedó pendiente de aprobación del Tesorero. Si el usuario envió el comprobante, adjúntalo con attach_receipt_file.",
+    payerUnchanged:
+      "El lote ya tiene esos datos del tercero. No hay nada que cambiar.",
+    replacesLotPayer:
+      "El lote ya tiene un tercero. Estos datos reemplazan a los guardados.",
+    lotPayerError:
+      "No se pudo confirmar el cambio. Reintenta con los mismos datos y el mismo confirmationToken.",
     attachError:
       "No se pudo confirmar que el archivo quedó adjunto. Reintenta con los mismos datos.",
     alreadyHasFile:
@@ -145,6 +151,16 @@ export const translations = {
         title: "Adjuntar comprobante",
         description:
           "Enlaza un archivo de Google Drive con un aporte o gasto que no tiene comprobante. Antes, sube el archivo con el conector de Google Drive a la carpeta del año, dentro de Ingresos o Gastos, con un nombre como 2026-12-13_lote-20_001.jpeg, y compártelo como lector con cualquiera que tenga el enlace, igual que hace la web. Sin ese permiso, el Tesorero no podrá verlo.",
+      },
+      prepareLotPayer: {
+        title: "Preparar tercero de un lote",
+        description:
+          "Valida los datos del tercero (aportante) de un lote sin guardarlos y muestra qué cambiaría. Envía solo los datos que da el usuario; los demás se conservan. Úsala siempre antes de update_lot_payer. Si falta un dato para el recibo, pregúntalo; nunca lo inventes.",
+      },
+      updateLotPayer: {
+        title: "Guardar tercero de un lote",
+        description:
+          "Guarda en el lote los datos del tercero ya preparados. No cambia los aportes ni los recibos existentes. Úsala solo después de mostrar los cambios de prepare_lot_payer y de que el usuario los confirme. Envía exactamente los mismos datos.",
       },
       searchLots: {
         title: "Buscar lotes",
@@ -211,6 +227,8 @@ export const translations = {
         "Dato del aportante. Omítelo para usar el guardado en el lote; envíalo solo si el usuario lo da",
       payerPending:
         "true solo si el usuario pide dejar el tercero pendiente. Descarta los datos del aportante, incluso los del lote",
+      lotPayer:
+        "Dato del tercero del lote. Envíalo solo si el usuario lo da; si lo omites, se conserva el guardado",
       attachKind: "Tipo de registro: contribution (aporte) o expense (gasto)",
       attachRecordId: "Id del registro, según create_* o list_missing_files",
       driveFileId: "Id del archivo que devolvió Google Drive, no el enlace",

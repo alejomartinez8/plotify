@@ -42,6 +42,18 @@ Registration, in two steps:
 | `prepare_contribution`, `prepare_expense` | Validate and return a summary, errors, possible duplicates and a `confirmationToken`. Save nothing |
 | `create_contribution`, `create_expense` | Save the confirmed data as `pending` |
 
+Third party of a lot, in the same two steps:
+
+| Tool | Does |
+| --- | --- |
+| `prepare_lot_payer` | Shows what would change on the lot. Saves nothing |
+| `update_lot_payer` | Saves the confirmed change |
+
+- Omitted fields keep their value, and nothing can be cleared from Claude.
+- The token also covers the previous values: if the lot changed in between, it
+  refuses.
+- Existing contributions and receipts do not change.
+
 Receipt file, after registering:
 
 | Tool | Does |
@@ -63,7 +75,8 @@ Receipt file, after registering:
   to be completed in the web app. It must be asked for: missing payer data is an
   error otherwise.
 - `mcp_audit_log` keeps who registered each record, never payer data.
-- Approving, editing and deleting are only possible in the web app.
+- Approving, deleting, and editing contributions or expenses are only possible in
+  the web app.
 
 ## Sign-in
 

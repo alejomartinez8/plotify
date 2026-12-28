@@ -125,8 +125,11 @@ function dayRange(date: string) {
 }
 
 /** Shows enough of a document to recognize it without disclosing it. */
-function maskDocument(type: string | null, number: string | null): string {
-  return `${docTypeLabel(type)} •••${(number ?? "").slice(-3)}`;
+export function maskDocument(
+  type: string | null,
+  number: string | null
+): string {
+  return `${docTypeLabel(type)} •••${(number ?? "").slice(-3)}`.trim();
 }
 
 // ---------------------------------------------------------------------------
@@ -425,11 +428,13 @@ async function register(options: {
     return { status: "not_confirmed" };
   }
 
-  const findPrevious = () =>
-    prisma.mcpAuditLog.findUnique({
-      where: { confirmationToken },
-      select: { recordId: true },
-    });
+  const findPreviousId = async () =>
+    (
+      await prisma.mcpAuditLog.findUnique({
+        where: { confirmationToken },
+        select: { recordId: true },
+      })
+    )?.recordId ?? null;
   const registered = async (
     id: number,
     alreadyRegistered: boolean
@@ -441,8 +446,8 @@ async function register(options: {
     url: options.url,
   });
 
-  const previous = await findPrevious();
-  if (previous) return registered(previous.recordId, true);
+  const previousId = await findPreviousId();
+  if (previousId !== null) return registered(previousId, true);
 
   let id: number;
   try {
@@ -458,8 +463,8 @@ async function register(options: {
     });
   } catch (error) {
     // A simultaneous retry may have registered it first
-    const winner = await findPrevious();
-    if (winner) return registered(winner.recordId, true);
+    const winnerId = await findPreviousId();
+    if (winnerId !== null) return registered(winnerId, true);
     if (error instanceof DuplicateError) {
       return { status: "duplicate", possibleDuplicates: error.records };
     }
