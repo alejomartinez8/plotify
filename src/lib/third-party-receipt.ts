@@ -23,6 +23,17 @@ export function normalizeDocNumber(value: string): string {
   return value.replace(/[\s.]/g, "").toUpperCase();
 }
 
+/**
+ * Removes the separators people type in phones ("+57 300.123-4567") and the
+ * invisible characters and special dashes that come along when pasting.
+ */
+export function normalizePhone(value: string): string {
+  return value.replace(
+    /[\s().+\-\u00ad\u2010-\u2015\u2212\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,
+    ""
+  );
+}
+
 const DOC_NUMBER_PATTERNS: Record<DocType, RegExp> = {
   // Cédula de ciudadanía: digits only
   CC: /^\d{3,10}$/,
@@ -76,7 +87,7 @@ export const ThirdPartyReceiptSchema = z
     payerMunicipality: requiredText(100, t.errors.municipalityRequired),
     payerPhone: z
       .preprocess(
-        (value) => trimmed(value).replace(/[\s()+-]/g, ""),
+        (value) => normalizePhone(trimmed(value)),
         z.string().regex(/^(\d{7,15})?$/, t.errors.phoneInvalid)
       )
       .transform((value) => value || null),
@@ -167,7 +178,7 @@ export const LotPayerSchema = z
     payerMunicipality: optionalText(100),
     payerPhone: z
       .preprocess(
-        (value) => trimmed(value).replace(/[\s()+-]/g, ""),
+        (value) => normalizePhone(trimmed(value)),
         z.string().regex(/^(\d{7,15})?$/, t.errors.phoneInvalid)
       )
       .transform((value) => value || null),

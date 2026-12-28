@@ -33,6 +33,7 @@ import TypeBadge from "@/components/shared/TypeBadge";
 import ThirdPartyReceiptCell from "@/components/shared/ThirdPartyReceiptCell";
 import WhatsAppLotReportButton from "@/components/shared/WhatsAppLotReportButton";
 import ContributionModal from "@/components/modals/ContributionModal";
+import LotModal from "@/components/modals/LotModal";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
 import { deleteContributionAction } from "@/lib/actions/contribution-actions";
 import { useRouter } from "next/navigation";
@@ -79,6 +80,7 @@ export default function LotDetailView({
     useState<Contribution | null>(null);
   const [deletingContribution, setDeletingContribution] =
     useState<Contribution | null>(null);
+  const [isEditingLot, setIsEditingLot] = useState(false);
   const [showNewContributionModal, setShowNewContributionModal] =
     useState(false);
   const [sortField, setSortField] = useState<SortField>("date");
@@ -214,6 +216,11 @@ export default function LotDetailView({
     router.refresh();
   };
 
+  const handleLotSuccess = () => {
+    setIsEditingLot(false);
+    router.refresh();
+  };
+
   const handleLotChange = (selectedLotId: string) => {
     if (selectedLotId !== lot.id) {
       // Check if we're in income context
@@ -243,15 +250,28 @@ export default function LotDetailView({
               </div>
               <p className="text-muted-foreground mt-1 text-lg">{lot.owner}</p>
             </div>
-            {debtDetail && (
-              <WhatsAppLotReportButton
-                lotNumber={lot.lotNumber}
-                owner={lot.owner}
-                debtDetail={debtDetail}
-                quotaBreakdown={quotaBreakdown}
-                contributions={contributions}
-              />
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingLot(true)}
+                  className="gap-2"
+                >
+                  <Edit className="h-4 w-4" />
+                  {translations.titles.editLot}
+                </Button>
+              )}
+              {debtDetail && (
+                <WhatsAppLotReportButton
+                  lotNumber={lot.lotNumber}
+                  owner={lot.owner}
+                  debtDetail={debtDetail}
+                  quotaBreakdown={quotaBreakdown}
+                  contributions={contributions}
+                />
+              )}
+            </div>
           </div>
 
           {/* Lot Selector Section - Only for admins */}
@@ -714,6 +734,15 @@ export default function LotDetailView({
             </div>
           </CardContent>
         </Card>
+
+        {/* Edit Lot Modal */}
+        {isEditingLot && isAdmin && (
+          <LotModal
+            lot={lot}
+            onClose={() => setIsEditingLot(false)}
+            onSuccess={handleLotSuccess}
+          />
+        )}
 
         {/* Edit Modal */}
         {editingContribution && isAdmin && (

@@ -232,6 +232,13 @@
 - [ ] Page to attach the receipt file from a link
 - [ ] Read-only access for the Treasurer, once the read tools are proven
 
+### ✅ Lot editing fixes _(2026-12-28)_
+
+- ✅ **Lot form keeps its values** - A validation error no longer clears what was typed
+- ✅ **Edit from the lot page** - Admins can edit the lot (third party included) from its detail page
+- ✅ **Tolerant payer phone** - Dots, special dashes and invisible pasted characters are ignored
+- [ ] Same value-keeping fix for the quota and user forms
+
 ### 🎯 **Current System Capabilities**
 
 **For Admins:**

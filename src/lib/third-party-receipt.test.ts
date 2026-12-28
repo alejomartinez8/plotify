@@ -170,6 +170,21 @@ describe("LotPayerSchema", () => {
     const result = LotPayerSchema.safeParse({ payerDocNumber: "123456" });
     expect(result.error?.flatten().fieldErrors.payerDocType).toBeDefined();
   });
+
+  it.each([
+    ["300.123.4567", "3001234567"],
+    ["+57 (300) 123-4567", "573001234567"],
+    // Pasted with invisible direction marks and a non-breaking hyphen
+    ["\u202a+57 300 123\u20114567\u202c", "573001234567"],
+  ])("accepts the phone %s", (typed, stored) => {
+    const result = LotPayerSchema.safeParse({ payerPhone: typed });
+    expect(result.data?.payerPhone).toBe(stored);
+  });
+
+  it("still rejects letters in the phone", () => {
+    const result = LotPayerSchema.safeParse({ payerPhone: "300123456a" });
+    expect(result.error?.flatten().fieldErrors.payerPhone).toBeDefined();
+  });
 });
 
 describe("shouldMarkAsSent", () => {
