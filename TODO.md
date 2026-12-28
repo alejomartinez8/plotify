@@ -271,6 +271,10 @@
 - ✅ **Compact table** - Type and description share a column, proof and reference share "Soporte", and all row actions are in one menu that stays visible
 - ✅ **"Referencia"** - New name for the transaction number, so it is not confused with the proof or the RT receipt
 
+### ✅ Same style for every table _(2026-12-28)_
+
+- ✅ Contributions, expenses, other income, receipts, quotas and lot detail now look like the dashboard table. The style lives in `src/components/ui/Table.tsx` (`TableFrame`, `SortableTableHead`, `StickyTableHead`, `StickyTableCell`), so use those instead of adding classes per table
+
 ### 🎯 **Current System Capabilities**
 
 **For Admins:**
@@ -310,4 +314,4 @@
 
 ---
 
-_Last updated: 2026-12-28 - ✅ Dashboard marks the lots whose third party is pending (admins only)._
+_Last updated: 2026-12-28 - ✅ Same style for every table._

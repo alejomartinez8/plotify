@@ -2,13 +2,11 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { ChevronUp, ChevronDown } from "lucide-react";
 import { Contribution } from "@/types/contributions.types";
 import { ContributionCoverage } from "@/lib/contribution-coverage";
 import { Lot } from "@/types/lots.types";
 import { translations } from "@/lib/translations";
 import { formatCurrency, formatDateForDisplay } from "@/lib/utils";
-import { Card, CardContent } from "@/components/ui/Card";
 import ApprovalStatusBadge from "@/components/shared/ApprovalStatusBadge";
 import ContributionDescriptionCell from "@/components/shared/ContributionDescriptionCell";
 import ContributionRowMenu from "@/components/shared/ContributionRowMenu";
@@ -18,9 +16,14 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  SortableTableHead,
+  StickyTableCell,
+  StickyTableHead,
 } from "@/components/ui/Table";
 
 export type IncomeType = "all" | "maintenance" | "works" | "others";
@@ -169,238 +172,175 @@ export default function IncomeReceiptTable({
     }
   };
 
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) return null;
-    return sortDirection === "asc" ? (
-      <ChevronUp className="ml-1 h-4 w-4" />
-    ) : (
-      <ChevronDown className="ml-1 h-4 w-4" />
-    );
-  };
-
   return (
     <div className="space-y-6">
       {/* Income Receipt Table */}
-      <Card className="shadow-sm">
-        <CardContent className="p-0">
-          <div className="overflow-hidden rounded-md border-0">
-            <Table className="border-separate border-spacing-0">
-              <TableHeader>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("date")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.date}
-                      {getSortIcon("date")}
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <SortableTableHead
+                sorted={sortField === "date" && sortDirection}
+                onSort={() => handleSort("date")}
+              >
+                {translations.labels.date}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "lotId" && sortDirection}
+                onSort={() => handleSort("lotId")}
+              >
+                {translations.labels.lot}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "description" && sortDirection}
+                onSort={() => handleSort("description")}
+              >
+                {translations.labels.description}
+              </SortableTableHead>
+              <SortableTableHead
+                align="right"
+                sorted={sortField === "amount" && sortDirection}
+                onSort={() => handleSort("amount")}
+              >
+                {translations.labels.amount}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "receiptNumber" && sortDirection}
+                onSort={() => handleSort("receiptNumber")}
+                detail={
+                  sortedContributions.length > 0 &&
+                  `${sortedContributions.filter((c) => c.receiptFileUrl || c.receiptNumber).length}/${sortedContributions.length}`
+                }
+              >
+                {translations.labels.support}
+              </SortableTableHead>
+              <TableHead>{translations.labels.thirdPartyReceipt}</TableHead>
+              <TableHead>{translations.labels.reconciliation}</TableHead>
+              {showActionsColumn && (
+                <StickyTableHead>
+                  <span className="sr-only">{translations.labels.actions}</span>
+                </StickyTableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortedContributions.map((contribution) => {
+              const lotInfo = getLotInfo(contribution.lotId);
+              return (
+                <TableRow key={contribution.id}>
+                  <TableCell>
+                    <div className="font-medium">
+                      {formatDateForDisplay(contribution.date)}
                     </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("lotId")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.lot}
-                      {getSortIcon("lotId")}
+                  </TableCell>
+                  <TableCell>
+                    {lotInfo ? (
+                      <Link
+                        href={`/income/${contribution.lotId}`}
+                        className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline"
+                      >
+                        {`${lotInfo.lotNumber} - ${lotInfo.owner}`}
+                      </Link>
+                    ) : (
+                      <div className="font-medium">{contribution.lotId}</div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <ContributionDescriptionCell
+                      contribution={contribution}
+                      coverage={coverage?.[contribution.id]}
+                    />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="font-semibold text-emerald-600">
+                      {formatCurrency(contribution.amount)}
                     </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("description")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.description}
-                      {getSortIcon("description")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-right font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("amount")}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      {translations.labels.amount}
-                      {getSortIcon("amount")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("receiptNumber")}
-                  >
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-1">
-                        {translations.labels.support}
-                        {getSortIcon("receiptNumber")}
-                      </div>
-                      {(() => {
-                        const withReceipts = sortedContributions.filter(
-                          (c) => c.receiptFileUrl || c.receiptNumber
-                        ).length;
-                        const total = sortedContributions.length;
-                        return total > 0 ? (
-                          <span className="text-muted-foreground mt-1 text-xs">
-                            {withReceipts}/{total}
-                          </span>
-                        ) : null;
-                      })()}
-                    </div>
-                  </TableHead>
-                  <TableHead className="bg-muted/50 border-border border-b-2 px-3 py-3 text-left font-semibold tracking-wide">
-                    {translations.labels.thirdPartyReceipt}
-                  </TableHead>
-                  <TableHead className="bg-muted/50 border-border border-b-2 px-3 py-3 text-left font-semibold tracking-wide">
-                    {translations.labels.reconciliation}
-                  </TableHead>
+                  </TableCell>
+                  <TableCell>
+                    <SupportCell contribution={contribution} />
+                  </TableCell>
+                  <TableCell>
+                    <ThirdPartyReceiptCell contribution={contribution} />
+                  </TableCell>
+                  <TableCell>
+                    <ApprovalStatusBadge
+                      iconOnly
+                      status={contribution.approvalStatus}
+                    />
+                  </TableCell>
                   {showActionsColumn && (
-                    <TableHead className="bg-muted border-border sticky right-0 border-b-2 px-2 py-4">
-                      <span className="sr-only">
-                        {translations.labels.actions}
-                      </span>
-                    </TableHead>
+                    <StickyTableCell>
+                      <ContributionRowMenu
+                        contribution={contribution}
+                        lotNumber={lotInfo?.lotNumber}
+                        isAdmin={isAdmin}
+                        onViewHistory={() => onViewHistory?.(contribution)}
+                        onApprove={
+                          isTreasurer &&
+                          contribution.approvalStatus !== "approved"
+                            ? () => onApprove?.(contribution)
+                            : undefined
+                        }
+                        onUnapprove={
+                          isTreasurer &&
+                          contribution.approvalStatus === "approved"
+                            ? () => onUnapprove?.(contribution)
+                            : undefined
+                        }
+                        onEdit={
+                          isAdmin ? () => onEdit?.(contribution) : undefined
+                        }
+                        onDelete={
+                          isAdmin && contribution.approvalStatus !== "approved"
+                            ? () => onDelete?.(contribution)
+                            : undefined
+                        }
+                      />
+                    </StickyTableCell>
                   )}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedContributions.map((contribution, index) => {
-                  const lotInfo = getLotInfo(contribution.lotId);
-                  return (
-                    <TableRow
-                      key={contribution.id}
-                      className={`group border-border/50 hover:bg-muted/50 border-b transition-all duration-200 ${
-                        index % 2 === 0 ? "bg-background" : "bg-muted/20"
-                      }`}
-                    >
-                      <TableCell className="px-3 py-3">
-                        <div className="font-medium">
-                          {formatDateForDisplay(contribution.date)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3 py-3">
-                        {lotInfo ? (
-                          <Link
-                            href={`/income/${contribution.lotId}`}
-                            className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline"
-                          >
-                            {`${lotInfo.lotNumber} - ${lotInfo.owner}`}
-                          </Link>
-                        ) : (
-                          <div className="font-medium">
-                            {contribution.lotId}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="px-3 py-3">
-                        <ContributionDescriptionCell
-                          contribution={contribution}
-                          coverage={coverage?.[contribution.id]}
-                        />
-                      </TableCell>
-                      <TableCell className="px-3 py-3 text-right">
-                        <div className="font-semibold text-emerald-600">
-                          {formatCurrency(contribution.amount)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-3 py-3">
-                        <SupportCell contribution={contribution} />
-                      </TableCell>
-                      <TableCell className="px-3 py-3">
-                        <ThirdPartyReceiptCell contribution={contribution} />
-                      </TableCell>
-                      <TableCell className="px-3 py-3">
-                        <ApprovalStatusBadge
-                          iconOnly
-                          status={contribution.approvalStatus}
-                        />
-                      </TableCell>
-                      {showActionsColumn && (
-                        <TableCell className="bg-background sticky right-0 px-2 py-3 text-center">
-                          <ContributionRowMenu
-                            contribution={contribution}
-                            lotNumber={lotInfo?.lotNumber}
-                            isAdmin={isAdmin}
-                            onViewHistory={() => onViewHistory?.(contribution)}
-                            onApprove={
-                              isTreasurer &&
-                              contribution.approvalStatus !== "approved"
-                                ? () => onApprove?.(contribution)
-                                : undefined
-                            }
-                            onUnapprove={
-                              isTreasurer &&
-                              contribution.approvalStatus === "approved"
-                                ? () => onUnapprove?.(contribution)
-                                : undefined
-                            }
-                            onEdit={
-                              isAdmin ? () => onEdit?.(contribution) : undefined
-                            }
-                            onDelete={
-                              isAdmin &&
-                              contribution.approvalStatus !== "approved"
-                                ? () => onDelete?.(contribution)
-                                : undefined
-                            }
-                          />
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-                {sortedContributions.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={showActionsColumn ? 8 : 7}
-                      className="px-6 py-12 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="bg-muted/30 flex h-16 w-16 items-center justify-center rounded-full">
-                          <span className="text-muted-foreground text-2xl">
-                            💰
-                          </span>
-                        </div>
-                        <p className="text-muted-foreground font-medium">
-                          No hay ingresos para mostrar
-                        </p>
-                        {incomeFilter !== "all" && (
-                          <p className="text-muted-foreground text-sm">
-                            Intenta cambiar el filtro de tipo de ingreso
-                          </p>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {sortedContributions.length > 0 && (
-                  <>
-                    {/* Separator row */}
-                    <TableRow>
-                      <TableCell
-                        colSpan={showActionsColumn ? 8 : 7}
-                        className="border-muted border-t-2 p-0"
-                      />
-                    </TableRow>
-                    {/* Totals row */}
-                    <TableRow className="bg-muted/40 hover:bg-muted/50 transition-colors">
-                      <TableCell
-                        className="px-3 py-3 font-semibold"
-                        colSpan={3}
-                      >
-                        {translations.labels.total || "TOTAL GENERAL"}
-                      </TableCell>
-                      <TableCell className="px-3 py-3 text-right">
-                        <div className="font-bold text-emerald-600">
-                          {formatCurrency(tableTotals.total)}
-                        </div>
-                      </TableCell>
-                      <TableCell colSpan={showActionsColumn ? 4 : 3} />
-                    </TableRow>
-                  </>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+              );
+            })}
+            {sortedContributions.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={showActionsColumn ? 8 : 7}
+                  className="py-12 text-center"
+                >
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="bg-muted/30 flex h-16 w-16 items-center justify-center rounded-full">
+                      <span className="text-muted-foreground text-2xl">💰</span>
+                    </div>
+                    <p className="text-muted-foreground font-medium">
+                      No hay ingresos para mostrar
+                    </p>
+                    {incomeFilter !== "all" && (
+                      <p className="text-muted-foreground text-sm">
+                        Intenta cambiar el filtro de tipo de ingreso
+                      </p>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+          {sortedContributions.length > 0 && (
+            <TableFooter>
+              <TableRow>
+                <TableCell className="font-semibold" colSpan={3}>
+                  {translations.labels.total || "TOTAL GENERAL"}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="font-bold text-emerald-600">
+                    {formatCurrency(tableTotals.total)}
+                  </div>
+                </TableCell>
+                <TableCell colSpan={showActionsColumn ? 4 : 3} />
+              </TableRow>
+            </TableFooter>
+          )}
+        </Table>
+      </TableFrame>
     </div>
   );
 }
