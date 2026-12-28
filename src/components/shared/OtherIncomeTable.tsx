@@ -180,7 +180,7 @@ export default function OtherIncomeTable({
                   >
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1">
-                        {translations.labels.receiptNumber}
+                        {translations.labels.support}
                         {getSortIcon("receiptNumber")}
                       </div>
                       {(() => {

@@ -6,11 +6,14 @@ import { cn } from "@/lib/utils";
 interface ApprovalStatusBadgeProps {
   status: ApprovalStatus;
   className?: string;
+  /** Shows only the icon; the text is its tooltip. */
+  iconOnly?: boolean;
 }
 
 export default function ApprovalStatusBadge({
   status,
   className,
+  iconOnly = false,
 }: ApprovalStatusBadgeProps) {
   const getStatusIcon = (status: ApprovalStatus) => {
     switch (status) {
@@ -38,6 +41,18 @@ export default function ApprovalStatusBadge({
         return "bg-amber-50 text-amber-700 border-amber-200 rounded-full";
     }
   };
+
+  if (iconOnly) {
+    return (
+      <span
+        role="img"
+        aria-label={getStatusLabel(status)}
+        title={getStatusLabel(status)}
+      >
+        {getStatusIcon(status)}
+      </span>
+    );
+  }
 
   return (
     <Badge

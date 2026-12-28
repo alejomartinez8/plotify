@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { ContributionCoverage } from "@/lib/contribution-coverage";
 import { Lot } from "@/types/lots.types";
 import { Contribution } from "@/types/contributions.types";
 import { translations } from "@/lib/translations";
@@ -29,6 +30,7 @@ import {
 interface IncomeViewProps {
   contributions: Contribution[];
   lots: Lot[];
+  coverage?: ContributionCoverage;
   isAdmin?: boolean;
   isTreasurer?: boolean;
 }
@@ -36,6 +38,7 @@ interface IncomeViewProps {
 export default function IncomeView({
   contributions,
   lots,
+  coverage,
   isAdmin = false,
   isTreasurer = false,
 }: IncomeViewProps) {
@@ -290,6 +293,7 @@ export default function IncomeView({
           contributions={filteredContributions}
           lots={lots}
           incomeFilter={incomeFilter}
+          coverage={coverage}
           isAdmin={isAdmin}
           isTreasurer={isTreasurer}
           onEdit={setEditingContribution}

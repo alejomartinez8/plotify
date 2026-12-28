@@ -81,20 +81,59 @@ function renderView(isAdmin: boolean) {
 }
 
 describe("LotDetailView third-party receipts", () => {
-  it("shows receipt number, status and actions to admins", () => {
+  it("shows receipt number, status and actions to admins", async () => {
+    const user = userEvent.setup();
     renderView(true);
     expect(screen.getByText("RT-2026-007")).toBeInTheDocument();
     expect(screen.getByText(t.statuses.receipt_sent)).toBeInTheDocument();
+    const [withReceipt, withoutReceipt] = screen.getAllByRole("button", {
+      name: translations.actions.openMenu,
+    });
+    await user.click(withReceipt);
+    expect(
+      screen.getByRole("menuitem", { name: t.shareReceipt })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: t.uploadSigned }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
     // Only the contribution with a receipt number gets receipt actions
-    expect(screen.getAllByLabelText(t.shareReceipt)).toHaveLength(1);
-    expect(screen.getAllByLabelText(t.uploadSigned)).toHaveLength(1);
+    await user.click(withoutReceipt);
+    expect(
+      screen.queryByRole("menuitem", { name: t.shareReceipt })
+    ).not.toBeInTheDocument();
   });
 
   it("hides receipt actions from non-admins", () => {
     renderView(false);
     expect(screen.getByText("RT-2026-007")).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.shareReceipt)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(t.uploadSigned)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: translations.actions.openMenu })
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("LotDetailView contributions", () => {
+  it("shows the quotas each contribution covers above its note", () => {
+    render(
+      <LotDetailView
+        lot={{ ...lotBase, contributions }}
+        contributions={contributions}
+        allLots={[lotBase]}
+        quotaConfigs={[
+          {
+            id: "q1",
+            quotaType: "maintenance",
+            amount: 100000,
+            description: "Mayo 2025",
+            dueDate: "2025-05-05",
+            stages: [],
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText("May 2025")).toBeInTheDocument();
+    expect(screen.getByText("Cuota antigua")).toBeInTheDocument();
   });
 });
 

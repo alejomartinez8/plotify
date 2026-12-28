@@ -265,6 +265,12 @@
 
 - ✅ Turned off in the Vercel project settings: sign-in only works on allowed domains, and preview builds ran `prisma migrate deploy`
 
+### ✅ Clearer contributions tables _(2026-12-28)_
+
+- ✅ **Covered quotas** - Each contribution shows the quotas it covers (oldest first, same rule as the quota status table); the written description stays below as a note
+- ✅ **Compact table** - Type and description share a column, proof and reference share "Soporte", and all row actions are in one menu that stays visible
+- ✅ **"Referencia"** - New name for the transaction number, so it is not confused with the proof or the RT receipt
+
 ### 🎯 **Current System Capabilities**
 
 **For Admins:**
