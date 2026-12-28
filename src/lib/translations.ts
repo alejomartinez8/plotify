@@ -770,6 +770,31 @@ export const translations = {
       "Foto o PDF del recibo firmado por el aportante. Al cargarlo el aporte queda en estado «Firmado».",
     exportCsv: "Exportar CSV",
     shareText: "Recibo de dineros de terceros",
+    receiptEmail: {
+      senderName: "Parcelación Jalisco",
+      subject: (receiptNumber: string, lotNumber: string) =>
+        `Recibo ${receiptNumber} - Lote ${lotNumber}`,
+      body: (data: {
+        payerName: string;
+        receiptNumber: string;
+        lotNumber: string;
+        amount: string;
+        date: string;
+      }) =>
+        `Hola, ${data.payerName}:
+
+Registramos tu aporte. Adjuntamos el recibo ${data.receiptNumber} en PDF.
+
+Lote: ${data.lotNumber}
+Valor: ${data.amount}
+Fecha: ${data.date}
+
+Por favor revisa los datos, firma el recibo y responde a este correo con una foto o el PDF firmado. Si algún dato no está bien, cuéntanos por este mismo medio.
+
+Gracias.`,
+      failed:
+        "El aporte se guardó, pero no se pudo enviar el recibo por correo. Puedes compartirlo desde la columna Recibo.",
+    },
     // Errors
     errors: {
       docTypeRequired: "Seleccione el tipo de documento",

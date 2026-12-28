@@ -196,6 +196,8 @@
 - [ ] Fix pre-existing migration history: `prisma migrate deploy` fails on an empty database (`exemptionEndDate` column drop)
 - ✅ Transfer channel taken from the receiving account; only asked for when the account has both last digits and Bre-B key _(2026-12-28)_
 - ✅ Contributions can be saved without the third party: they show as "Tercero pendiente" (filter in Aportes) and get their receipt number once the payer is completed _(2026-12-28)_
+- ✅ Email the receipt PDF to the payer when it gets its number, over SMTP (see `docs/RECEIPT_EMAILS.md`) _(2026-12-28)_
+- [ ] Set the SMTP variables in Vercel (Production) and send a test receipt
 
 ### ✅ Bug Fixes
 
