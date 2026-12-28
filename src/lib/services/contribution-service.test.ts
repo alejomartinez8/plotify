@@ -10,6 +10,7 @@ vi.mock("@/lib/database/receiving-accounts", () => ({
 
 import { createContribution } from "@/lib/database/contributions";
 import { getReceivingAccountById } from "@/lib/database/receiving-accounts";
+import { translations } from "@/lib/translations";
 import {
   saveNewContribution,
   validateNewContribution,
@@ -69,6 +70,48 @@ describe("contribution service", () => {
     if (!result.success) {
       expect(Object.keys(result.errors).sort()).toEqual(["lotId", "payerName"]);
     }
+  });
+
+  it.each([
+    [
+      "bank transfer when it only has the last digits",
+      { accountLast4: "1234", breBKey: null },
+      { transferChannel: "bank_transfer", accountLast4: "1234" },
+    ],
+    [
+      "Bre-B when it only has the key",
+      { accountLast4: null, breBKey: "@holder" },
+      { transferChannel: "bre_b", receivingBreBKey: "@holder" },
+    ],
+  ])("takes %s from the account", async (_, accountData, receipt) => {
+    vi.mocked(getReceivingAccountById).mockResolvedValue({
+      ...account,
+      ...accountData,
+    } as never);
+    const result = await validateNewContribution({
+      ...input,
+      transferChannel: null,
+    });
+    expect(result).toMatchObject({ success: true, data: { receipt } });
+  });
+
+  it("asks for the channel when the account has both", async () => {
+    vi.mocked(getReceivingAccountById).mockResolvedValue({
+      ...account,
+      breBKey: "@holder",
+    } as never);
+    const result = await validateNewContribution({
+      ...input,
+      transferChannel: null,
+    });
+    expect(result).toEqual({
+      success: false,
+      errors: {
+        transferChannel: [
+          translations.thirdPartyReceipt.errors.transferChannelRequired,
+        ],
+      },
+    });
   });
 
   it("rejects an inactive receiving account", async () => {

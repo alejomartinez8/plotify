@@ -23,6 +23,24 @@ vi.mock("@/lib/actions/receiving-account-actions", () => ({
       active: true,
     },
     {
+      id: "acc-both",
+      bankName: "Nequi",
+      accountType: "savings",
+      accountLast4: "1111",
+      breBKey: "@holder",
+      holderName: null,
+      active: true,
+    },
+    {
+      id: "acc-key",
+      bankName: "Nubank",
+      accountType: "savings",
+      accountLast4: null,
+      breBKey: "@holder",
+      holderName: null,
+      active: true,
+    },
+    {
       id: "acc-old",
       bankName: "Banco Viejo",
       accountType: "savings",
@@ -63,7 +81,12 @@ describe("ReceiptDetailsSection", () => {
   it("lists only active accounts for a new contribution", async () => {
     const { container } = renderInForm();
 
-    expect(await accountOptionValues(container)).toEqual(["acc-1", "acc-2"]);
+    expect(await accountOptionValues(container)).toEqual([
+      "acc-1",
+      "acc-2",
+      "acc-both",
+      "acc-key",
+    ]);
   });
 
   it("keeps the deactivated account the contribution already uses", async () => {
@@ -72,10 +95,41 @@ describe("ReceiptDetailsSection", () => {
     expect(await accountOptionValues(container)).toEqual([
       "acc-1",
       "acc-2",
+      "acc-both",
+      "acc-key",
       "acc-old",
     ]);
     expect(screen.getByLabelText(t.receivingAccount)).toHaveTextContent(
       "Banco Viejo"
+    );
+  });
+
+  it.each(["acc-1", "acc-key"])(
+    "does not ask for the channel when the account has only one (%s)",
+    async (receivingAccountId) => {
+      const { container } = renderInForm({ receivingAccountId });
+
+      await accountOptionValues(container);
+      expect(screen.queryByLabelText(t.transferChannel)).toBeNull();
+    }
+  );
+
+  it("asks for the channel when the account has both", async () => {
+    renderInForm({ receivingAccountId: "acc-both", transferChannel: "bre_b" });
+
+    expect(await screen.findByLabelText(t.transferChannel)).toHaveTextContent(
+      t.transferChannels.bre_b
+    );
+  });
+
+  it("shows the saved channel when the account no longer has it", async () => {
+    renderInForm({
+      receivingAccountId: "acc-key",
+      transferChannel: "bank_transfer",
+    });
+
+    expect(await screen.findByLabelText(t.transferChannel)).toHaveTextContent(
+      t.transferChannels.bank_transfer
     );
   });
 

@@ -72,15 +72,13 @@ describe("ThirdPartyReceiptSchema", () => {
     expect(result.data?.transferChannel).toBeNull();
   });
 
-  it("requires the transfer channel for transfers", () => {
+  it("leaves an empty transfer channel for the account to decide", () => {
     const result = ThirdPartyReceiptSchema.safeParse({
       ...validInput,
       transferChannel: "",
     });
-    expect(result.success).toBe(false);
-    expect(result.error?.flatten().fieldErrors.transferChannel).toEqual([
-      translations.thirdPartyReceipt.errors.transferChannelRequired,
-    ]);
+    expect(result.success).toBe(true);
+    expect(result.data?.transferChannel).toBeNull();
   });
 
   it("requires who received the cash", () => {
