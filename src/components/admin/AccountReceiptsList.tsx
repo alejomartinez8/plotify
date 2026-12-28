@@ -6,6 +6,8 @@ import { translations } from "@/lib/translations";
 import { formatCurrency, formatDateForDisplay } from "@/lib/utils";
 import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
 import ReceiptActions from "@/components/shared/ReceiptActions";
+import PayerPendingBadge from "@/components/shared/PayerPendingBadge";
+import { isPayerPending } from "@/lib/third-party-receipt";
 
 const t = translations.receivingAccounts;
 
@@ -35,6 +37,7 @@ export default function AccountReceiptsList({
                   <span className="font-medium">
                     {receipt.thirdPartyReceiptNumber}
                   </span>
+                  {isPayerPending(receipt) && <PayerPendingBadge />}
                   <ReceiptStatusBadge
                     status={receipt.thirdPartyReceiptStatus}
                   />

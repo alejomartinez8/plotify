@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ThirdPartyReceiptCell from "@/components/shared/ThirdPartyReceiptCell";
+import { translations } from "@/lib/translations";
 import { Contribution } from "@/types/contributions.types";
 
 vi.mock("@/components/shared/ReceiptActions", () => ({
@@ -25,6 +26,24 @@ describe("ThirdPartyReceiptCell", () => {
     render(<ThirdPartyReceiptCell contribution={contribution} />);
 
     expect(screen.getByText("RT-2026-001")).toBeInTheDocument();
+    expect(screen.queryByText("receipt-actions")).not.toBeInTheDocument();
+  });
+
+  it("marks a contribution whose third party is pending", () => {
+    render(
+      <ThirdPartyReceiptCell
+        contribution={{
+          ...contribution,
+          thirdPartyReceiptNumber: null,
+          paymentMethod: "transfer",
+        }}
+        isAdmin
+      />
+    );
+
+    expect(
+      screen.getByText(translations.thirdPartyReceipt.payerPending)
+    ).toBeInTheDocument();
     expect(screen.queryByText("receipt-actions")).not.toBeInTheDocument();
   });
 

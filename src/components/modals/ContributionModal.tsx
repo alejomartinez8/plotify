@@ -33,6 +33,8 @@ import { FileUpload } from "@/components/ui/FileUpload";
 import FormErrorSummary from "@/components/shared/FormErrorSummary";
 import PayerFieldsSection from "@/components/shared/PayerFieldsSection";
 import ReceiptDetailsSection from "@/components/shared/ReceiptDetailsSection";
+import { Checkbox } from "@/components/ui/Checkbox";
+import { isPayerPending } from "@/lib/third-party-receipt";
 import { formatDateForStorage } from "@/lib/utils";
 
 interface ContributionModalProps {
@@ -71,6 +73,12 @@ export default function ContributionModal({
   const payerDefaults = contribution?.payerDocNumber
     ? contribution
     : selectedLot;
+
+  // Until the receipt has its number, the third party can be left for later
+  const canLeavePayerPending = !contribution?.thirdPartyReceiptNumber;
+  const [payerPending, setPayerPending] = useState(
+    !!contribution && isPayerPending(contribution)
+  );
 
   const { state, isSubmitting, handleSubmit } = useModalSubmit({
     action,
@@ -309,16 +317,42 @@ export default function ContributionModal({
             )}
           </div>
 
-          <PayerFieldsSection
-            key={
-              payerDefaults === contribution ? "contribution" : selectedLotId
-            }
-            defaults={payerDefaults}
-            errors={state.errors}
-            disabled={isLoading}
-            required={!contribution || !!contribution.thirdPartyReceiptNumber}
-            hint={translations.thirdPartyReceipt.payerSectionHint}
-          />
+          {canLeavePayerPending && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="payerPending"
+                  name="payerPending"
+                  checked={payerPending}
+                  onCheckedChange={(checked) =>
+                    setPayerPending(checked === true)
+                  }
+                  disabled={isLoading}
+                />
+                <Label htmlFor="payerPending">
+                  {translations.thirdPartyReceipt.payerPendingOption}
+                </Label>
+              </div>
+              {payerPending && (
+                <p className="text-muted-foreground text-xs">
+                  {translations.thirdPartyReceipt.payerPendingHint}
+                </p>
+              )}
+            </div>
+          )}
+
+          {!payerPending && (
+            <PayerFieldsSection
+              key={
+                payerDefaults === contribution ? "contribution" : selectedLotId
+              }
+              defaults={payerDefaults}
+              errors={state.errors}
+              disabled={isLoading}
+              required={!contribution || !!contribution.thirdPartyReceiptNumber}
+              hint={translations.thirdPartyReceipt.payerSectionHint}
+            />
+          )}
 
           <ReceiptDetailsSection
             defaults={contribution}

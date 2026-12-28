@@ -46,22 +46,31 @@ async function nextReceiptNumber(
 }
 
 /**
- * Stores the receipt fields on the contribution and refreshes the lot's
- * default payer, so the next contribution of the lot is prefilled.
+ * Stores the receipt fields on the contribution. Once the third party is
+ * known it also assigns the receipt number (if it has none yet) and
+ * refreshes the lot's default payer, so the next contribution of the lot is
+ * prefilled. While the payer is pending neither of those happens.
  */
 async function saveReceiptData(
   tx: Prisma.TransactionClient,
-  contributionId: number,
-  lotId: string,
-  receipt: ThirdPartyReceiptData,
-  receiptNumber: string | null
+  contribution: PrismaContribution,
+  receipt: ThirdPartyReceiptData
 ): Promise<PrismaContribution> {
-  await tx.lot.update({
-    where: { id: lotId },
-    data: pickPayerFields(receipt),
-  });
+  let receiptNumber: string | null = null;
+  if (receipt.payerDocNumber) {
+    if (!contribution.thirdPartyReceiptNumber) {
+      receiptNumber = await nextReceiptNumber(
+        tx,
+        contribution.date.getFullYear()
+      );
+    }
+    await tx.lot.update({
+      where: { id: contribution.lotId },
+      data: pickPayerFields(receipt),
+    });
+  }
   return tx.contribution.update({
-    where: { id: contributionId },
+    where: { id: contribution.id },
     data: {
       ...receipt,
       ...(receiptNumber && {
@@ -160,14 +169,7 @@ export async function createContribution(
       const created = await tx.contribution.create({
         data: { ...data, date },
       });
-      const receiptNumber = await nextReceiptNumber(tx, date.getFullYear());
-      return saveReceiptData(
-        tx,
-        created.id,
-        data.lotId,
-        receipt,
-        receiptNumber
-      );
+      return saveReceiptData(tx, created, receipt);
     });
     return toContribution(contribution);
   } catch (error) {
@@ -218,17 +220,14 @@ export async function updateContribution(
       return toContribution(contribution);
     }
 
-    // Contributions registered before receipts existed get their number
-    // the first time the admin fills in the receipt data.
+    // Contributions saved without a third party, or registered before
+    // receipts existed, get their number when the payer is filled in.
     const contribution = await prisma.$transaction(async (tx) => {
       const updated = await tx.contribution.update({
         where: { id },
         data: updateData,
       });
-      const receiptNumber = updated.thirdPartyReceiptNumber
-        ? null
-        : await nextReceiptNumber(tx, updated.date.getFullYear());
-      return saveReceiptData(tx, id, updated.lotId, receipt, receiptNumber);
+      return saveReceiptData(tx, updated, receipt);
     });
     return toContribution(contribution);
   } catch (error) {
@@ -502,16 +501,23 @@ export async function getContributionsWithReceipts(
   }));
 }
 
+/** Contributions still waiting for their third party (see isPayerPending). */
+export async function countPendingPayers(): Promise<number> {
+  return prisma.contribution.count({
+    where: { paymentMethod: { not: null }, thirdPartyReceiptNumber: null },
+  });
+}
+
 /**
- * Receipts of the transfers received in each account, keyed by account id,
- * newest first. Feeds the expandable rows of the accounts table.
+ * Transfers received in each account, keyed by account id, newest first,
+ * including those whose third party is pending. Feeds the expandable rows
+ * of the accounts table.
  */
 export async function getReceiptsByAccount(): Promise<
   Record<string, ContributionWithLot[]>
 > {
   const contributions = await prisma.contribution.findMany({
     where: {
-      thirdPartyReceiptNumber: { not: null },
       receivingAccountId: { not: null },
       ...NOT_CASH,
     },

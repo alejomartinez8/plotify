@@ -152,6 +152,32 @@ describe("createContributionAction", () => {
     expect(mockCreateContribution).not.toHaveBeenCalled();
   });
 
+  it("creates a contribution whose third party is pending", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockCreateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await createContributionAction(
+      { message: null, errors: {} },
+      makeFormData({
+        payerPending: "on",
+        payerDocType: "",
+        payerDocNumber: "",
+        payerName: "",
+        payerAddress: "",
+        payerMunicipality: "",
+      })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockCreateContribution).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        payerDocNumber: null,
+        receivingAccountId: "acc-1",
+      })
+    );
+  });
+
   it("rejects an inactive receiving account on new contributions", async () => {
     mockCheckAdminAccess.mockResolvedValue(null);
     mockGetReceivingAccountById.mockResolvedValue({
@@ -444,6 +470,46 @@ describe("updateContributionAction", () => {
     expect(result.success).toBe(false);
     expect(result.errors?.payerName).toBeDefined();
     expect(mockUpdateContribution).not.toHaveBeenCalled();
+  });
+
+  it("does not let a numbered receipt go back to a pending third party", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({ thirdPartyReceiptNumber: "RT-2026-001" })
+    );
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ id: "1", payerPending: "on", payerName: "" })
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.payerName).toBeDefined();
+    expect(mockUpdateContribution).not.toHaveBeenCalled();
+  });
+
+  it("completes the pending third party of an approved contribution", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetContributionById.mockResolvedValue(
+      makeExistingContribution({
+        approvalStatus: "approved",
+        paymentMethod: "transfer",
+        thirdPartyReceiptNumber: null,
+      })
+    );
+    mockUpdateContribution.mockResolvedValue({ id: 1 });
+
+    const result = await updateContributionAction(
+      { message: null, errors: {} },
+      makeFormData({ id: "1" })
+    );
+
+    expect(result.success).toBe(true);
+    expect(mockUpdateContribution).toHaveBeenCalledWith(
+      1,
+      expect.anything(),
+      expect.objectContaining({ payerDocNumber: "8060571" })
+    );
   });
 
   it("reports failure when the contribution does not exist", async () => {

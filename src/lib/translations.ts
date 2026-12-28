@@ -695,6 +695,17 @@ export const translations = {
     payerSection: "Tercero (aportante)",
     payerSectionHint:
       "Se precargan desde el lote. Al guardar se actualizan también en el lote.",
+    payerPendingOption: "Dejar el tercero pendiente",
+    payerPendingHint:
+      "El aporte se guarda sin tercero ni número de recibo. El recibo se genera cuando edites el aporte y completes estos datos.",
+    payerPending: "Tercero pendiente",
+    payerPendingCount: (count: number) =>
+      count === 1
+        ? "1 aporte con tercero pendiente"
+        : `${count} aportes con tercero pendiente`,
+    payerPendingNotice: "Sin esos datos no tienen recibo DIAN.",
+    payerPendingShow: "Ver pendientes",
+    payerPendingShowAll: "Ver todos los aportes",
     lotPayerHint:
       "Tercero que suele hacer los aportes de este lote (puede ser distinto del propietario). Se usa para precargar el recibo DIAN.",
     bankSection: "Forma de pago",

@@ -14,6 +14,7 @@ import { exportReceiptsAction } from "@/lib/actions/third-party-receipt-actions"
 import { ExportButton } from "@/components/shared/ExportButton";
 import ReceiptStatusBadge from "@/components/shared/ReceiptStatusBadge";
 import ReceiptActions from "@/components/shared/ReceiptActions";
+import PayerPendingNotice from "@/components/shared/PayerPendingNotice";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -44,6 +45,8 @@ interface ReceiptsViewProps {
   accounts?: ReceivingAccount[];
   receivingAccountId?: string | null;
   isRangeValid: boolean;
+  /** Contributions left out of this list because they have no payer yet. */
+  pendingPayerCount?: number;
 }
 
 export default function ReceiptsView({
@@ -54,6 +57,7 @@ export default function ReceiptsView({
   accounts = [],
   receivingAccountId = null,
   isRangeValid,
+  pendingPayerCount = 0,
 }: ReceiptsViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -84,6 +88,8 @@ export default function ReceiptsView({
           {t.exportCsv}
         </ExportButton>
       </div>
+
+      <PayerPendingNotice count={pendingPayerCount} />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-2">

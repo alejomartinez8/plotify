@@ -15,6 +15,8 @@ import FilterSection from "@/components/shared/FilterSection";
 import IncomeReceiptTable, {
   IncomeType,
 } from "@/components/shared/IncomeReceiptTable";
+import PayerPendingNotice from "@/components/shared/PayerPendingNotice";
+import { isPayerPending } from "@/lib/third-party-receipt";
 import SummarySection from "@/components/shared/SummarySection";
 import NewContributionButton from "@/components/shared/NewContributionButton";
 import { ExportButton } from "@/components/shared/ExportButton";
@@ -46,9 +48,7 @@ export default function IncomeView({
     action: ApprovalActionKind;
   } | null>(null);
   const [isApprovalLoading, setIsApprovalLoading] = useState(false);
-  const [historyTarget, setHistoryTarget] = useState<Contribution | null>(
-    null
-  );
+  const [historyTarget, setHistoryTarget] = useState<Contribution | null>(null);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -59,6 +59,7 @@ export default function IncomeView({
     ["all", "maintenance", "works", "others"].includes(typeParam);
   const incomeFilter: IncomeType = isValidType ? typeParam! : "all";
   const yearFilter = searchParams.get("year") || "all";
+  const onlyPendingPayer = isAdmin && searchParams.get("payer") === "pending";
 
   // Clear an invalid "type" URL parameter
   useEffect(() => {
@@ -111,9 +112,8 @@ export default function IncomeView({
     if (!deletingContribution) return;
 
     try {
-      const { deleteContributionAction } = await import(
-        "@/lib/actions/contribution-actions"
-      );
+      const { deleteContributionAction } =
+        await import("@/lib/actions/contribution-actions");
       await deleteContributionAction(deletingContribution.id);
     } catch (error) {
       console.error("Error deleting contribution:", error);
@@ -161,18 +161,26 @@ export default function IncomeView({
     [availableYears]
   );
 
-  // Filter contributions by year
+  const pendingPayerCount = React.useMemo(
+    () => contributions.filter(isPayerPending).length,
+    [contributions]
+  );
+
+  // Filter contributions by year and, on request, by pending third party
   const filteredContributions = React.useMemo(() => {
+    const visible = onlyPendingPayer
+      ? contributions.filter(isPayerPending)
+      : contributions;
     if (yearFilter === "all") {
-      return contributions;
+      return visible;
     }
-    return contributions.filter((contribution) => {
+    return visible.filter((contribution) => {
       const date = new Date(contribution.date);
       return (
         !isNaN(date.getTime()) && date.getFullYear().toString() === yearFilter
       );
     });
-  }, [contributions, yearFilter]);
+  }, [contributions, yearFilter, onlyPendingPayer]);
 
   // Calculate summary based on current filters
   const incomeSummary = React.useMemo(() => {
@@ -248,6 +256,13 @@ export default function IncomeView({
           lots: lots,
         }}
       />
+
+      {isAdmin && (
+        <PayerPendingNotice
+          count={pendingPayerCount}
+          isFiltered={onlyPendingPayer}
+        />
+      )}
 
       {/* Income Summary */}
       <SummarySection

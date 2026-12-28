@@ -8,13 +8,19 @@ const tx = {
 
 vi.mock("@/lib/prisma", () => ({
   default: {
-    contribution: { updateMany: vi.fn(), update: vi.fn(), findMany: vi.fn() },
+    contribution: {
+      updateMany: vi.fn(),
+      update: vi.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
+    },
     $transaction: vi.fn((fn: (client: typeof tx) => unknown) => fn(tx)),
   },
 }));
 
 import prisma from "@/lib/prisma";
 import {
+  countPendingPayers,
   createContribution,
   updateContribution,
   markReceiptSent,
@@ -97,6 +103,48 @@ describe("createContribution with receipt", () => {
       data: expect.objectContaining({ payerName: "Ana", payerDocType: "CC" }),
     });
     expect(result?.thirdPartyReceiptNumber).toBe("RT-2026-005");
+  });
+});
+
+describe("contribution with a pending third party", () => {
+  const pending: ThirdPartyReceiptData = {
+    ...receipt,
+    payerDocType: null,
+    payerDocNumber: null,
+    payerName: null,
+    payerAddress: null,
+    payerMunicipality: null,
+  };
+
+  it("gets no receipt number and keeps the lot payer", async () => {
+    tx.contribution.create.mockResolvedValue(row());
+    tx.contribution.update.mockResolvedValue(row());
+
+    await createContribution(
+      {
+        lotId: "lot-1",
+        type: "works",
+        amount: 100,
+        date: "2026-05-02",
+        description: "",
+      },
+      pending
+    );
+
+    expect(tx.receiptSequence.upsert).not.toHaveBeenCalled();
+    expect(tx.lot.update).not.toHaveBeenCalled();
+    const { data } = tx.contribution.update.mock.calls[0][0];
+    expect(data.paymentMethod).toBe("transfer");
+    expect(data.thirdPartyReceiptNumber).toBeUndefined();
+  });
+
+  it("is counted by payment data without a receipt number", async () => {
+    vi.mocked(prisma.contribution.count).mockResolvedValue(2);
+
+    expect(await countPendingPayers()).toBe(2);
+    expect(prisma.contribution.count).toHaveBeenCalledWith({
+      where: { paymentMethod: { not: null }, thirdPartyReceiptNumber: null },
+    });
   });
 });
 
