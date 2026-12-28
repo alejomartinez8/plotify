@@ -15,7 +15,7 @@ vi.mock("@/lib/prisma", () => {
 
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
-import { attachReceiptFile } from "./attachments";
+import { attachReceiptFile, setReceiptNumber } from "./attachments";
 
 const admin = "admin@example.com";
 const driveFileId = "1aBcDeFgHiJkLmNoPqRsTuVwXyZ";
@@ -40,7 +40,13 @@ describe("attachReceiptFile", () => {
       fileUrl: `https://drive.google.com/uc?export=view&id=${driveFileId}`,
     });
     expect(prisma.contribution.updateMany).toHaveBeenCalledWith({
-      where: { id: 7, receiptFileId: null, receiptFileUrl: null },
+      where: {
+        id: 7,
+        AND: [
+          { OR: [{ receiptFileId: null }, { receiptFileId: "" }] },
+          { OR: [{ receiptFileUrl: null }, { receiptFileUrl: "" }] },
+        ],
+      },
       data: {
         receiptFileId: driveFileId,
         receiptFileUrl: `https://drive.google.com/uc?export=view&id=${driveFileId}`,
@@ -84,6 +90,63 @@ describe("attachReceiptFile", () => {
 
     vi.mocked(prisma.contribution.findUnique).mockResolvedValue(null);
     expect(await attachReceiptFile(admin, input)).toEqual({
+      status: "not_found",
+    });
+    expect(prisma.mcpAuditLog.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("setReceiptNumber", () => {
+  const number = {
+    kind: "contribution" as const,
+    recordId: 7,
+    receiptNumber: "TR1",
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(prisma.contribution.updateMany).mockResolvedValue({ count: 1 });
+  });
+
+  it("fills in the number only if it is empty, and records who did it", async () => {
+    expect(await setReceiptNumber(admin, number)).toEqual({
+      status: "saved",
+      alreadySaved: false,
+      receiptNumber: "TR1",
+    });
+    expect(prisma.contribution.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 7,
+        AND: [{ OR: [{ receiptNumber: null }, { receiptNumber: "" }] }],
+      },
+      data: { receiptNumber: "TR1" },
+    });
+    expect(prisma.mcpAuditLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tool: "set_receipt_number",
+        recordId: 7,
+      }),
+    });
+  });
+
+  it("does not change a number, and accepts a retry with the same one", async () => {
+    vi.mocked(prisma.contribution.updateMany).mockResolvedValue({ count: 0 });
+    const find = vi.mocked(prisma.contribution.findUnique);
+
+    find.mockResolvedValue({ receiptNumber: "4433" } as never);
+    expect(await setReceiptNumber(admin, number)).toEqual({
+      status: "has_number",
+      receiptNumber: "4433",
+    });
+
+    find.mockResolvedValue({ receiptNumber: "TR1" } as never);
+    expect(await setReceiptNumber(admin, number)).toMatchObject({
+      status: "saved",
+      alreadySaved: true,
+    });
+
+    find.mockResolvedValue(null);
+    expect(await setReceiptNumber(admin, number)).toEqual({
       status: "not_found",
     });
     expect(prisma.mcpAuditLog.create).not.toHaveBeenCalled();

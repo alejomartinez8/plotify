@@ -7,7 +7,11 @@ import {
   PAYMENT_METHODS,
   TRANSFER_CHANNELS,
 } from "@/types/third-party-receipt.types";
-import { ATTACHABLE_KINDS, attachReceiptFile } from "./attachments";
+import {
+  ATTACHABLE_KINDS,
+  attachReceiptFile,
+  setReceiptNumber,
+} from "./attachments";
 import {
   prepareContribution,
   prepareExpense,
@@ -82,6 +86,11 @@ const expenseFields = {
   receiptNumber: optionalText(100, t.inputs.expenseReceiptNumber),
 };
 
+const recordRef = {
+  kind: z.enum(ATTACHABLE_KINDS).describe(t.inputs.attachKind),
+  recordId: z.number().int().positive().describe(t.inputs.attachRecordId),
+};
+
 const confirmationFields = {
   confirmationToken: z.string().max(200).describe(t.inputs.confirmationToken),
   allowDuplicate: z.boolean().default(false).describe(t.inputs.allowDuplicate),
@@ -132,7 +141,7 @@ function registrationResult(
 
 /**
  * Registers the tools that create records, always as pending, the one that
- * links their receipt file, and the ones that edit the third party of a lot.
+ * links their receipt file, the one that fills in its number, and the ones that edit the third party of a lot.
  */
 export function registerWriteTools(
   server: McpServer,
@@ -205,8 +214,7 @@ export function registerWriteTools(
     {
       ...t.tools.attachReceiptFile,
       inputSchema: z.object({
-        kind: z.enum(ATTACHABLE_KINDS).describe(t.inputs.attachKind),
-        recordId: z.number().int().positive().describe(t.inputs.attachRecordId),
+        ...recordRef,
         driveFileId: z
           .string()
           .regex(/^[\w-]{10,100}$/)
@@ -228,6 +236,35 @@ export function registerWriteTools(
             return text(result);
           case "has_file":
             return failure({ ...result, message: t.alreadyHasFile });
+          case "not_found":
+            return failure({ ...result, message: t.recordNotFound });
+        }
+      })
+  );
+
+  server.registerTool(
+    "set_receipt_number",
+    {
+      ...t.tools.setReceiptNumber,
+      inputSchema: z.object({
+        ...recordRef,
+        receiptNumber: z
+          .string()
+          .trim()
+          .min(1)
+          .max(100)
+          .describe(t.inputs.receiptNumber),
+      }),
+      annotations: createAnnotations,
+    },
+    (input) =>
+      run("set_receipt_number", t.receiptNumberError, async () => {
+        const result = await setReceiptNumber(actorEmail, input);
+        switch (result.status) {
+          case "saved":
+            return text(result);
+          case "has_number":
+            return failure({ ...result, message: t.alreadyHasNumber });
           case "not_found":
             return failure({ ...result, message: t.recordNotFound });
         }

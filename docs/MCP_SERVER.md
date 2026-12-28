@@ -42,6 +42,16 @@ Registration, in two steps:
 | `prepare_contribution`, `prepare_expense` | Validate and return a summary, errors, possible duplicates and a `confirmationToken`. Save nothing |
 | `create_contribution`, `create_expense` | Save the confirmed data as `pending` |
 
+- The token signs the exact data shown, for that person and tool. If anything
+  changes, `create_*` refuses and the record must be prepared again.
+- The token is stored, unique, in `mcp_audit_log` in the same transaction as the
+  record, so a retry returns the first record instead of creating another.
+- A possible duplicate (same payment reference, or same lot, amount and date;
+  for expenses, same amount and date) is rejected unless `allowDuplicate` is set.
+- `payerPending` saves a contribution without its third party or receipt number,
+  to be completed in the web app. It must be asked for: missing payer data is an
+  error otherwise.
+
 Third party of a lot, in the same two steps:
 
 | Tool | Does |
@@ -54,29 +64,28 @@ Third party of a lot, in the same two steps:
   refuses.
 - Existing contributions and receipts do not change.
 
-Receipt file, after registering:
+Receipt file and number, for records that already exist:
 
 | Tool | Does |
 | --- | --- |
 | `attach_receipt_file` | Links a Drive file to a contribution or expense that has none |
+| `set_receipt_number` | Saves the number printed on the receipt if the record has none |
 
 - Claude does not send attachments to custom connectors, so it uploads the file
   with its own Google Drive connector and passes the file ID here.
 - Plotify only has the `drive.file` scope: it can link that file but not delete
   it. Removing it in the web app clears the link and leaves the file in Drive.
+- Claude does not change who can see the file: it inherits the access of the
+  shared folder it is uploaded to.
+- `create_contribution` stores that number in both `paymentReference`, printed on
+  the DIAN receipt, and `receiptNumber`, shown in the tables. `set_receipt_number`
+  only fills in `receiptNumber`, so issued receipts do not change.
 
-- The token signs the exact data shown, for that person and tool. If anything
-  changes, `create_*` refuses and the record must be prepared again.
-- The token is stored, unique, in `mcp_audit_log` in the same transaction as the
-  record, so a retry returns the first record instead of creating another.
-- A possible duplicate (same payment reference, or same lot, amount and date;
-  for expenses, same amount and date) is rejected unless `allowDuplicate` is set.
-- `payerPending` saves a contribution without its third party or receipt number,
-  to be completed in the web app. It must be asked for: missing payer data is an
-  error otherwise.
-- `mcp_audit_log` keeps who registered each record, never payer data.
-- Approving, deleting, and editing contributions or expenses are only possible in
-  the web app.
+In all of them:
+
+- `mcp_audit_log` keeps who made each change, never payer data.
+- Approving, deleting, and changing values a contribution or expense already has
+  are only possible in the web app.
 
 ## Sign-in
 
