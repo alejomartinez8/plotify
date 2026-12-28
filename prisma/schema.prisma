@@ -134,6 +134,32 @@ model User {
   @@map("users")
 }
 
+// Password sign-in, shared by the web app and the MCP. Keyed by email because
+// owners and ADMIN_EMAILS admins have no row in `users`.
+model PasswordCredential {
+  email          String    @id
+  passwordHash   String
+  // Changes with the password, which ends the sessions opened with the old one
+  version        String
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("password_credentials")
+}
+
+// Single-use link to choose a password. A new link replaces the previous one.
+model PasswordLink {
+  email     String   @id
+  tokenHash String   @unique
+  createdBy String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("password_links")
+}
+
 model ApprovalHistory {
   id             String   @id @default(uuid())
   recordType     String

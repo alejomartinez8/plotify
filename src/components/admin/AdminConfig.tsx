@@ -23,11 +23,13 @@ import { User } from "@/types/users.types";
 interface AdminConfigProps {
   users: User[];
   currentUserEmail: string | null;
+  emailsWithPassword: string[];
 }
 
 export default function AdminConfig({
   users,
   currentUserEmail,
+  emailsWithPassword,
 }: AdminConfigProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -266,6 +268,7 @@ export default function AdminConfig({
               <UserManagement
                 users={users}
                 currentUserEmail={currentUserEmail}
+                emailsWithPassword={emailsWithPassword}
               />
             </CardContent>
           </Card>

@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { Readable } from "stream";
 import { getGoogleTokens } from "@/lib/auth";
 import { logger } from "@/lib/logger";
+import { translations } from "@/lib/translations";
 
 interface DriveFile {
   id: string;
@@ -49,24 +50,18 @@ class GoogleOAuthService {
    * Load credentials from NextAuth session
    */
   private async loadCredentials(): Promise<void> {
-    try {
-      const tokens = await getGoogleTokens();
+    const tokens = await getGoogleTokens();
 
-      if (tokens?.access_token) {
-        this.oauth2Client.setCredentials({
-          access_token: tokens.access_token,
-          refresh_token: tokens.refresh_token,
-        });
-        console.log("Using Google tokens from NextAuth session");
-      } else {
-        console.warn("No Google Drive credentials available in session");
-      }
-    } catch (error) {
-      logDriveError("Error loading Google credentials:", error);
-      throw new Error(
-        "Google Drive authentication required. Please sign in again."
-      );
+    // This client is shared between requests. Going on without tokens would
+    // use the Drive of whoever used it last.
+    if (!tokens?.access_token) {
+      throw new Error(translations.errors.googleRequiredForFiles);
     }
+
+    this.oauth2Client.setCredentials({
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+    });
   }
 
   /**

@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { KeyRound, Plus, Pencil, Trash2 } from "lucide-react";
 import { User, UserRole } from "@/types/users.types";
 import { translations } from "@/lib/translations";
 import {
+  createPasswordLinkAction,
   createUserAction,
   deleteUserAction,
+  PasswordLinkState,
   UserState,
 } from "@/lib/actions/user-actions";
 import { Button } from "@/components/ui/Button";
@@ -20,12 +28,14 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import ConfirmationModal from "@/components/modals/ConfirmationModal";
+import PasswordLinkModal from "@/components/modals/PasswordLinkModal";
 import UserModal from "@/components/modals/UserModal";
 import { cn } from "@/lib/utils";
 
 interface UserManagementProps {
   users: User[];
   currentUserEmail: string | null;
+  emailsWithPassword: string[];
 }
 
 const ROLE_BADGE: Record<UserRole, { label: string; className: string }> = {
@@ -42,6 +52,7 @@ const ROLE_BADGE: Record<UserRole, { label: string; className: string }> = {
 export default function UserManagement({
   users,
   currentUserEmail,
+  emailsWithPassword,
 }: UserManagementProps) {
   const initialState: UserState = { message: null, errors: {} };
   const [state, formAction] = useActionState(createUserAction, initialState);
@@ -49,6 +60,16 @@ export default function UserManagement({
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deletingUser, setDeletingUser] = useState<User | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [passwordLink, setPasswordLink] = useState<
+    (PasswordLinkState & { email: string }) | null
+  >(null);
+  const [isCreatingLink, startCreatingLink] = useTransition();
+
+  const handleCreateLink = (user: User) =>
+    startCreatingLink(async () => {
+      const result = await createPasswordLinkAction(user.id);
+      setPasswordLink({ ...result, email: user.email });
+    });
 
   useEffect(() => {
     if (state.success) {
@@ -85,9 +106,7 @@ export default function UserManagement({
             required
           />
           {state.errors?.email && (
-            <div className="text-destructive text-sm">
-              {state.errors.email}
-            </div>
+            <div className="text-destructive text-sm">{state.errors.email}</div>
           )}
         </div>
         <div className="flex-1 space-y-2">
@@ -113,9 +132,7 @@ export default function UserManagement({
             </SelectContent>
           </Select>
           {state.errors?.role && (
-            <div className="text-destructive text-sm">
-              {state.errors.role}
-            </div>
+            <div className="text-destructive text-sm">{state.errors.role}</div>
           )}
         </div>
         <Button type="submit" className="h-9">
@@ -150,8 +167,8 @@ export default function UserManagement({
                 className="flex items-center justify-between p-3"
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{user.email}</span>
+                  <div className="flex flex-wrap items-center gap-x-2">
+                    <span className="font-medium break-all">{user.email}</span>
                     <span
                       className={cn(
                         "rounded-full px-2 py-0.5 text-xs",
@@ -160,6 +177,11 @@ export default function UserManagement({
                     >
                       {badge.label}
                     </span>
+                    {emailsWithPassword.includes(user.email.toLowerCase()) && (
+                      <span className="text-muted-foreground text-xs">
+                        {translations.password.hasPassword}
+                      </span>
+                    )}
                   </div>
                   {user.name && (
                     <div className="text-muted-foreground text-sm">
@@ -168,6 +190,16 @@ export default function UserManagement({
                   )}
                 </div>
                 <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleCreateLink(user)}
+                    disabled={isCreatingLink}
+                    className="hover:bg-muted h-8 w-8 p-0"
+                    title={translations.password.createLink}
+                  >
+                    <KeyRound className="h-4 w-4" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
@@ -204,6 +236,15 @@ export default function UserManagement({
           isSelf={editingUser.email === currentUserEmail}
           onClose={() => setEditingUser(null)}
           onSuccess={() => setEditingUser(null)}
+        />
+      )}
+
+      {passwordLink && (
+        <PasswordLinkModal
+          email={passwordLink.email}
+          url={passwordLink.url}
+          error={passwordLink.message}
+          onClose={() => setPasswordLink(null)}
         />
       )}
 

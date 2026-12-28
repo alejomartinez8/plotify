@@ -30,6 +30,50 @@ export const translations = {
     treasurer: "Tesorero",
   },
 
+  // Password sign-in
+  password: {
+    email: "Correo",
+    password: "Contraseña",
+    newPassword: "Nueva contraseña",
+    currentPassword: "Contraseña actual",
+    confirmPassword: "Repite la contraseña",
+    signIn: "Ingresar",
+    or: "o",
+    forgot:
+      "¿Olvidaste tu contraseña? Pide un enlace nuevo a un administrador.",
+    invalidLogin:
+      "El correo o la contraseña no son correctos. Después de varios intentos fallidos, espera 15 minutos.",
+    myPassword: "Mi contraseña",
+    createTitle: "Crear contraseña",
+    changeTitle: "Cambiar contraseña",
+    createDescription: (email: string) =>
+      `Úsala con ${email} para entrar a Plotify y conectar Claude. También puedes seguir entrando con Google.`,
+    changeDescription:
+      "Al cambiarla se cierran las sesiones abiertas con la contraseña anterior y se desconecta Claude.",
+    rules: "Mínimo 10 caracteres.",
+    save: "Guardar contraseña",
+    saved: "Contraseña guardada.",
+    goToLogin: "Ir a iniciar sesión",
+    tooShort: "La contraseña debe tener al menos 10 caracteres",
+    tooLong: "La contraseña debe tener máximo 128 caracteres",
+    mismatch: "Las contraseñas no coinciden",
+    currentInvalid:
+      "La contraseña actual no es correcta. Después de varios intentos fallidos, espera 15 minutos.",
+    linkInvalid:
+      "Este enlace no es válido o ya venció. Pide uno nuevo a un administrador.",
+    linkTitle: "Elige tu contraseña",
+    linkDescription: "La usarás con tu correo para entrar a Plotify.",
+    createLink: "Crear enlace de contraseña",
+    linkReady: (email: string) => `Enlace para ${email}`,
+    linkInstructions:
+      "Envíalo solo a esa persona. Sirve una vez y vence en 48 horas. La contraseña actual, si tiene, sigue funcionando hasta que elija una nueva.",
+    copyLink: "Copiar enlace",
+    copied: "Copiado",
+    hasPassword: "Con contraseña",
+    adminRequired:
+      "Solo los administradores pueden conectar Claude con Plotify.",
+  },
+
   // Connection between Claude and Plotify (MCP server)
   mcp: {
     loginTitle: "Conectar Claude con Plotify",
@@ -492,6 +536,10 @@ export const translations = {
       "No puedes eliminar tu propio usuario. Pide a otro administrador que lo haga",
     cannotChangeOwnRole:
       "No puedes cambiar tu propio rol. Pide a otro administrador que lo haga",
+
+    // Files
+    googleRequiredForFiles:
+      "Para subir o borrar archivos, entra a Plotify con Google.",
 
     // System
     database: "Error de base de datos",

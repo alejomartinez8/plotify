@@ -28,7 +28,12 @@ export function McpLoginButton() {
 
   return (
     <div className="space-y-2">
-      <Button className="w-full" onClick={handleLogin} disabled={isPending}>
+      <Button
+        variant="outline"
+        className="w-full"
+        onClick={handleLogin}
+        disabled={isPending}
+      >
         {isPending
           ? translations.auth.signingIn
           : translations.auth.signInWithGoogle}

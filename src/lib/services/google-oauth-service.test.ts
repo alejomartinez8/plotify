@@ -23,13 +23,10 @@ vi.mock("googleapis", () => ({
   },
 }));
 
-vi.mock("@/lib/auth", () => ({
-  getGoogleTokens: vi.fn().mockResolvedValue({
-    access_token: "secret-access-token",
-    refresh_token: "secret-refresh-token",
-  }),
-}));
+vi.mock("@/lib/auth", () => ({ getGoogleTokens: vi.fn() }));
 
+import { getGoogleTokens } from "@/lib/auth";
+import { translations } from "@/lib/translations";
 import { googleOAuthService } from "./google-oauth-service";
 
 // Same shape as the errors thrown by the Google client
@@ -54,6 +51,10 @@ describe("googleOAuthService error logs", () => {
         logged.push(args);
       });
     }
+    vi.mocked(getGoogleTokens).mockResolvedValue({
+      access_token: "secret-access-token",
+      refresh_token: "secret-refresh-token",
+    });
     driveCall.mockReset();
     driveCall.mockImplementation(() => Promise.reject(googleError()));
   });
@@ -87,5 +88,20 @@ describe("googleOAuthService error logs", () => {
     expect(output).toContain("401");
     expect(output).not.toContain("secret-access-token");
     expect(output).not.toContain("secret-refresh-token");
+  });
+
+  it("refuses to use the previous person's Drive without a Google session", async () => {
+    vi.mocked(getGoogleTokens).mockResolvedValue(null);
+
+    await expect(
+      googleOAuthService.uploadReceipt({
+        file: Buffer.from("file"),
+        originalName: "receipt.pdf",
+        mimeType: "application/pdf",
+        date: "2026-12-13",
+        type: "income",
+      })
+    ).rejects.toThrow(translations.errors.googleRequiredForFiles);
+    expect(driveCall).not.toHaveBeenCalled();
   });
 });

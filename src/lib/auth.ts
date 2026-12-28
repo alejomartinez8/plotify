@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import type { NextAuthConfig } from "next-auth";
+import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { logger } from "@/lib/logger";
 
@@ -7,6 +8,7 @@ declare module "next-auth" {
   interface Session {
     accessToken?: string;
     refreshToken?: string;
+    signedInWithPassword?: boolean;
     user: {
       id?: string;
       name?: string | null;
@@ -20,6 +22,29 @@ declare module "@auth/core/jwt" {
   interface JWT {
     accessToken?: string;
     refreshToken?: string;
+    passwordVersion?: string;
+  }
+}
+
+/**
+ * Whether the password a session was opened with is still the current one.
+ * A failed lookup keeps the session: signing everyone out because the
+ * database blinked would be worse, and roles need the database anyway.
+ */
+async function isPasswordCurrent(
+  email: string,
+  version: string
+): Promise<boolean> {
+  try {
+    const { getPasswordVersion } = await import("@/lib/database/passwords");
+    return (await getPasswordVersion(email)) === version;
+  } catch (error) {
+    logger.error(
+      "Error checking password version",
+      error instanceof Error ? error : new Error(String(error)),
+      { component: "auth" }
+    );
+    return true;
   }
 }
 
@@ -45,6 +70,17 @@ export const authConfig: NextAuthConfig = {
         },
       },
     }),
+    Credentials({
+      credentials: { email: {}, password: {} },
+      async authorize({ email, password }) {
+        if (typeof email !== "string" || typeof password !== "string") {
+          return null;
+        }
+        const { verifyPasswordLogin } =
+          await import("@/lib/database/passwords");
+        return verifyPasswordLogin(email, password);
+      },
+    }),
   ],
   pages: {
     signIn: "/login",
@@ -52,7 +88,7 @@ export const authConfig: NextAuthConfig = {
   },
   callbacks: {
     async signIn({ user }) {
-      // Allow any Google user to sign in
+      // Allow any Google user, or anyone with a valid password, to sign in
       // Role will be determined by ADMIN_EMAILS list or lot ownership
       if (!user.email) {
         logger.warn("Login attempt without email", {
@@ -67,7 +103,20 @@ export const authConfig: NextAuthConfig = {
       });
       return true;
     },
-    async jwt({ token, account }) {
+    async jwt({ token, account, user }) {
+      if (account?.provider === "credentials") {
+        token.passwordVersion = (
+          user as { passwordVersion?: string }
+        ).passwordVersion;
+        return token;
+      }
+      if (token.passwordVersion) {
+        const isCurrent = await isPasswordCurrent(
+          token.email ?? "",
+          token.passwordVersion
+        );
+        return isCurrent ? token : null;
+      }
       if (account) {
         token.accessToken = account.access_token;
         token.refreshToken = account.refresh_token;
@@ -77,6 +126,7 @@ export const authConfig: NextAuthConfig = {
     async session({ session, token }) {
       session.accessToken = token.accessToken as string;
       session.refreshToken = token.refreshToken as string;
+      session.signedInWithPassword = !!token.passwordVersion;
       return session;
     },
   },

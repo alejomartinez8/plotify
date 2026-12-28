@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
-import { LogOut, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, LogOut, ChevronDown } from "lucide-react";
 import { translations } from "@/lib/translations";
 
 interface UserMenuProps {
@@ -158,6 +159,15 @@ export default function UserMenu({ user, userRole }: UserMenuProps) {
             </div>
             <span className="text-xs text-gray-500">{user.email}</span>
           </div>
+
+          <Link
+            href="/account/password"
+            onClick={() => setIsOpen(false)}
+            className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 transition-colors hover:bg-gray-50"
+          >
+            <KeyRound className="h-4 w-4" />
+            {translations.password.myPassword}
+          </Link>
 
           {/* Logout button */}
           <button
