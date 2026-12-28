@@ -29,6 +29,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
@@ -70,8 +71,6 @@ export default function ReceiptsView({
   };
 
   const total = contributions.reduce((sum, c) => sum + c.amount, 0);
-  const headClass =
-    "bg-muted/50 border-border border-b-2 px-4 py-3 text-left font-semibold";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -182,83 +181,69 @@ export default function ReceiptsView({
         </CardContent>
       </Card>
 
-      <Card className="shadow-sm">
-        <CardContent className="overflow-x-auto p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className={headClass}>{t.receiptNumber}</TableHead>
-                <TableHead className={headClass}>
-                  {translations.labels.date}
-                </TableHead>
-                <TableHead className={headClass}>{t.docType}</TableHead>
-                <TableHead className={headClass}>{t.docNumber}</TableHead>
-                <TableHead className={headClass}>{t.payerName}</TableHead>
-                <TableHead className={headClass}>{t.address}</TableHead>
-                <TableHead className={headClass}>{t.municipality}</TableHead>
-                <TableHead className={`${headClass} text-right`}>
-                  {translations.labels.amount}
-                </TableHead>
-                <TableHead className={headClass}>
-                  {translations.labels.lot}
-                </TableHead>
-                <TableHead className={headClass}>{t.receiptStatus}</TableHead>
-                <TableHead className={headClass}>
-                  {translations.labels.actions}
-                </TableHead>
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t.receiptNumber}</TableHead>
+              <TableHead>{translations.labels.date}</TableHead>
+              <TableHead>{t.docType}</TableHead>
+              <TableHead>{t.docNumber}</TableHead>
+              <TableHead>{t.payerName}</TableHead>
+              <TableHead>{t.address}</TableHead>
+              <TableHead>{t.municipality}</TableHead>
+              <TableHead className="text-right">
+                {translations.labels.amount}
+              </TableHead>
+              <TableHead>{translations.labels.lot}</TableHead>
+              <TableHead>{t.receiptStatus}</TableHead>
+              <TableHead>{translations.labels.actions}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {contributions.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell className="font-medium whitespace-nowrap">
+                  {c.thirdPartyReceiptNumber}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {formatDateForDisplay(c.date)}
+                </TableCell>
+                <TableCell>{docTypeLabel(c.payerDocType)}</TableCell>
+                <TableCell>{c.payerDocNumber}</TableCell>
+                <TableCell>{c.payerName}</TableCell>
+                <TableCell>{c.payerAddress}</TableCell>
+                <TableCell>{c.payerMunicipality}</TableCell>
+                <TableCell className="text-right font-semibold whitespace-nowrap text-emerald-600">
+                  {formatCurrency(c.amount)}
+                </TableCell>
+                <TableCell>{c.lot.lotNumber}</TableCell>
+                <TableCell>
+                  <ReceiptStatusBadge status={c.thirdPartyReceiptStatus} />
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1">
+                    <ReceiptActions
+                      contribution={c}
+                      lotNumber={c.lot.lotNumber}
+                    />
+                  </div>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {contributions.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="px-4 py-3 font-medium whitespace-nowrap">
-                    {c.thirdPartyReceiptNumber}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 whitespace-nowrap">
-                    {formatDateForDisplay(c.date)}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    {docTypeLabel(c.payerDocType)}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    {c.payerDocNumber}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">{c.payerName}</TableCell>
-                  <TableCell className="px-4 py-3">{c.payerAddress}</TableCell>
-                  <TableCell className="px-4 py-3">
-                    {c.payerMunicipality}
-                  </TableCell>
-                  <TableCell className="px-4 py-3 text-right font-semibold whitespace-nowrap text-emerald-600">
-                    {formatCurrency(c.amount)}
-                  </TableCell>
-                  <TableCell className="px-4 py-3">{c.lot.lotNumber}</TableCell>
-                  <TableCell className="px-4 py-3">
-                    <ReceiptStatusBadge status={c.thirdPartyReceiptStatus} />
-                  </TableCell>
-                  <TableCell className="px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <ReceiptActions
-                        contribution={c}
-                        lotNumber={c.lot.lotNumber}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {contributions.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={11}
-                    className="text-muted-foreground px-4 py-12 text-center"
-                  >
-                    {t.noReceipts}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            ))}
+            {contributions.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={11}
+                  className="text-muted-foreground py-12 text-center"
+                >
+                  {t.noReceipts}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableFrame>
     </div>
   );
 }

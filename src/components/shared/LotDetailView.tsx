@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { ChevronUp, ChevronDown, Edit, Plus } from "lucide-react";
+import { Edit, Plus } from "lucide-react";
 import { Lot } from "@/types/lots.types";
 import { Contribution } from "@/types/contributions.types";
 import { translations } from "@/lib/translations";
@@ -39,9 +39,14 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  SortableTableHead,
+  StickyTableCell,
+  StickyTableHead,
 } from "@/components/ui/Table";
 
 interface QuotaConfig {
@@ -181,15 +186,6 @@ export default function LotDetailView({
       setSortField(field);
       setSortDirection(field === "date" ? "desc" : "asc");
     }
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) return null;
-    return sortDirection === "asc" ? (
-      <ChevronUp className="ml-1 h-4 w-4" />
-    ) : (
-      <ChevronDown className="ml-1 h-4 w-4" />
-    );
   };
 
   const handleDeleteConfirm = () => {
@@ -442,37 +438,26 @@ export default function LotDetailView({
             <CardHeader>
               <CardTitle>{translations.titles.quotaBreakdown}</CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-hidden rounded-md border-0">
-                <Table className="border-separate border-spacing-0">
+            <CardContent>
+              <TableFrame>
+                <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/50 hover:bg-muted/50">
-                      <TableHead className="border-border border-b-2 px-6 py-4 font-semibold tracking-wide">
-                        {translations.labels.description}
-                      </TableHead>
-                      <TableHead className="border-border border-b-2 px-6 py-4 font-semibold tracking-wide">
-                        {translations.labels.type}
-                      </TableHead>
-                      <TableHead className="border-border border-b-2 px-6 py-4 text-right font-semibold tracking-wide">
+                    <TableRow>
+                      <TableHead>{translations.labels.description}</TableHead>
+                      <TableHead>{translations.labels.type}</TableHead>
+                      <TableHead className="text-right">
                         {translations.labels.amount}
                       </TableHead>
-                      <TableHead className="border-border border-b-2 px-6 py-4 font-semibold tracking-wide">
-                        {translations.labels.status}
-                      </TableHead>
+                      <TableHead>{translations.labels.status}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {quotaBreakdown.map((line, index) => (
-                      <TableRow
-                        key={line.id + index}
-                        className={`border-border/50 border-b transition-all duration-200 ${
-                          index % 2 === 0 ? "bg-background" : "bg-muted/20"
-                        }`}
-                      >
-                        <TableCell className="px-6 py-3 font-medium">
+                      <TableRow key={line.id + index}>
+                        <TableCell className="font-medium">
                           {line.label}
                         </TableCell>
-                        <TableCell className="px-6 py-3">
+                        <TableCell>
                           <TypeBadge
                             type={
                               line.quotaType === "initial"
@@ -481,10 +466,10 @@ export default function LotDetailView({
                             }
                           />
                         </TableCell>
-                        <TableCell className="px-6 py-3 text-right font-semibold">
+                        <TableCell className="text-right font-semibold">
                           {formatCurrency(line.amount)}
                         </TableCell>
-                        <TableCell className="px-6 py-3">
+                        <TableCell>
                           {line.status === "paid" && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-800">
                               ✅ {translations.labels.paid}
@@ -506,7 +491,7 @@ export default function LotDetailView({
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </TableFrame>
             </CardContent>
           </Card>
         )}
@@ -528,104 +513,79 @@ export default function LotDetailView({
               )}
             </div>
           </CardHeader>
-          <CardContent className="p-0">
-            <div className="overflow-hidden rounded-md border-0">
-              <Table className="border-separate border-spacing-0">
+          <CardContent>
+            <TableFrame>
+              <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableHead
-                      className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                      onClick={() => handleSort("date")}
+                  <TableRow>
+                    <SortableTableHead
+                      sorted={sortField === "date" && sortDirection}
+                      onSort={() => handleSort("date")}
                     >
-                      <div className="flex items-center gap-1">
-                        {translations.labels.date}
-                        {getSortIcon("date")}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                      onClick={() => handleSort("description")}
+                      {translations.labels.date}
+                    </SortableTableHead>
+                    <SortableTableHead
+                      sorted={sortField === "description" && sortDirection}
+                      onSort={() => handleSort("description")}
                     >
-                      <div className="flex items-center gap-1">
-                        {translations.labels.description}
-                        {getSortIcon("description")}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-right font-semibold tracking-wide transition-colors select-none"
-                      onClick={() => handleSort("amount")}
+                      {translations.labels.description}
+                    </SortableTableHead>
+                    <SortableTableHead
+                      align="right"
+                      sorted={sortField === "amount" && sortDirection}
+                      onSort={() => handleSort("amount")}
                     >
-                      <div className="flex items-center justify-end gap-1">
-                        {translations.labels.amount}
-                        {getSortIcon("amount")}
-                      </div>
-                    </TableHead>
-                    <TableHead
-                      className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-3 py-3 text-left font-semibold tracking-wide transition-colors select-none"
-                      onClick={() => handleSort("receiptNumber")}
+                      {translations.labels.amount}
+                    </SortableTableHead>
+                    <SortableTableHead
+                      sorted={sortField === "receiptNumber" && sortDirection}
+                      onSort={() => handleSort("receiptNumber")}
+                      detail={
+                        sortedContributions.length > 0 &&
+                        `${sortedContributions.filter((c) => c.receiptFileUrl || c.receiptNumber).length}/${sortedContributions.length}`
+                      }
                     >
-                      <div className="flex flex-col">
-                        <div className="flex items-center gap-1">
-                          {translations.labels.support}
-                          {getSortIcon("receiptNumber")}
-                        </div>
-                        {(() => {
-                          const withReceipts = sortedContributions.filter(
-                            (c) => c.receiptFileUrl || c.receiptNumber
-                          ).length;
-                          const total = sortedContributions.length;
-                          return total > 0 ? (
-                            <span className="text-muted-foreground mt-1 text-xs">
-                              {withReceipts}/{total}
-                            </span>
-                          ) : null;
-                        })()}
-                      </div>
-                    </TableHead>
-                    <TableHead className="bg-muted/50 border-border border-b-2 px-3 py-3 text-left font-semibold tracking-wide">
+                      {translations.labels.support}
+                    </SortableTableHead>
+                    <TableHead>
                       {translations.labels.thirdPartyReceipt}
                     </TableHead>
                     {isAdmin && (
-                      <TableHead className="bg-muted border-border sticky right-0 border-b-2 px-2 py-4">
+                      <StickyTableHead>
                         <span className="sr-only">
                           {translations.labels.actions}
                         </span>
-                      </TableHead>
+                      </StickyTableHead>
                     )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {sortedContributions.map((contribution, index) => (
-                    <TableRow
-                      key={contribution.id}
-                      className={`group border-border/50 hover:bg-muted/50 border-b transition-all duration-200 ${
-                        index % 2 === 0 ? "bg-background" : "bg-muted/20"
-                      }`}
-                    >
-                      <TableCell className="px-3 py-3">
+                  {sortedContributions.map((contribution) => (
+                    <TableRow key={contribution.id}>
+                      <TableCell>
                         <div className="font-medium">
                           {formatDateForDisplay(contribution.date)}
                         </div>
                       </TableCell>
-                      <TableCell className="px-3 py-3">
+                      <TableCell>
                         <ContributionDescriptionCell
                           contribution={contribution}
                           coverage={coverage[contribution.id]}
                         />
                       </TableCell>
-                      <TableCell className="px-3 py-3 text-right">
+                      <TableCell className="text-right">
                         <div className="font-semibold text-emerald-600">
                           {formatCurrency(contribution.amount)}
                         </div>
                       </TableCell>
-                      <TableCell className="px-3 py-3">
+                      <TableCell>
                         <SupportCell contribution={contribution} />
                       </TableCell>
-                      <TableCell className="px-3 py-3">
+                      <TableCell>
                         <ThirdPartyReceiptCell contribution={contribution} />
                       </TableCell>
                       {isAdmin && (
-                        <TableCell className="bg-background sticky right-0 px-2 py-3 text-center">
+                        <StickyTableCell>
                           <ContributionRowMenu
                             contribution={contribution}
                             lotNumber={lot.lotNumber}
@@ -637,7 +597,7 @@ export default function LotDetailView({
                                 : () => setDeletingContribution(contribution)
                             }
                           />
-                        </TableCell>
+                        </StickyTableCell>
                       )}
                     </TableRow>
                   ))}
@@ -645,7 +605,7 @@ export default function LotDetailView({
                     <TableRow>
                       <TableCell
                         colSpan={isAdmin ? 6 : 5}
-                        className="px-6 py-12 text-center"
+                        className="py-12 text-center"
                       >
                         <div className="flex flex-col items-center gap-3">
                           <div className="bg-muted/30 flex h-16 w-16 items-center justify-center rounded-full">
@@ -660,33 +620,24 @@ export default function LotDetailView({
                       </TableCell>
                     </TableRow>
                   )}
-                  {sortedContributions.length > 0 && (
-                    <>
-                      <TableRow>
-                        <TableCell
-                          colSpan={isAdmin ? 6 : 5}
-                          className="border-muted border-t-2 p-0"
-                        />
-                      </TableRow>
-                      <TableRow className="bg-muted/40 hover:bg-muted/50 transition-colors">
-                        <TableCell
-                          className="px-3 py-3 font-semibold"
-                          colSpan={2}
-                        >
-                          {translations.labels.total || "TOTAL"}
-                        </TableCell>
-                        <TableCell className="px-3 py-3 text-right">
-                          <div className="font-bold text-emerald-600">
-                            {formatCurrency(fundTotals.total)}
-                          </div>
-                        </TableCell>
-                        <TableCell colSpan={isAdmin ? 3 : 2} />
-                      </TableRow>
-                    </>
-                  )}
                 </TableBody>
+                {sortedContributions.length > 0 && (
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell className="font-semibold" colSpan={2}>
+                        {translations.labels.total || "TOTAL"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="font-bold text-emerald-600">
+                          {formatCurrency(fundTotals.total)}
+                        </div>
+                      </TableCell>
+                      <TableCell colSpan={isAdmin ? 3 : 2} />
+                    </TableRow>
+                  </TableFooter>
+                )}
               </Table>
-            </div>
+            </TableFrame>
           </CardContent>
         </Card>
 

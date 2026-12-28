@@ -10,8 +10,6 @@ import {
   Phone,
   LayoutGrid,
   List as ListIcon,
-  ChevronUp,
-  ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
 import { Lot } from "@/types/lots.types";
@@ -36,9 +34,11 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  SortableTableHead,
 } from "@/components/ui/Table";
 import LotPayerPendingIcon from "@/components/shared/LotPayerPendingIcon";
 import LotModal from "@/components/modals/LotModal";
@@ -190,15 +190,6 @@ export default function LotCards({
       setSortField(field);
       setSortDirection("asc");
     }
-  };
-
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) return null;
-    return sortDirection === "asc" ? (
-      <ChevronUp className="ml-1 h-3.5 w-3.5" />
-    ) : (
-      <ChevronDown className="ml-1 h-3.5 w-3.5" />
-    );
   };
 
   const handleDeleteConfirm = () => {
@@ -438,57 +429,45 @@ export default function LotCards({
   );
 
   const listTable = (
-    <div className="overflow-hidden rounded-md border">
+    <TableFrame>
       <Table>
         <TableHeader>
-          <TableRow className="bg-muted/50 hover:bg-muted/50">
-            <TableHead
-              className="hover:bg-muted/70 cursor-pointer transition-colors select-none"
-              onClick={() => handleSort("lot")}
+          <TableRow>
+            <SortableTableHead
+              sorted={sortField === "lot" && sortDirection}
+              onSort={() => handleSort("lot")}
             >
-              <div className="flex items-center">
-                {translations.labels.lot} / {translations.labels.owner}
-                {getSortIcon("lot")}
-              </div>
-            </TableHead>
-            <TableHead
-              className="hover:bg-muted/70 cursor-pointer transition-colors select-none"
-              onClick={() => handleSort("status")}
+              {translations.labels.lot} / {translations.labels.owner}
+            </SortableTableHead>
+            <SortableTableHead
+              sorted={sortField === "status" && sortDirection}
+              onSort={() => handleSort("status")}
             >
-              <div className="flex items-center">
-                {translations.labels.status}
-                {getSortIcon("status")}
-              </div>
-            </TableHead>
-            <TableHead
-              className="hover:bg-muted/70 cursor-pointer text-right transition-colors select-none"
-              onClick={() => handleSort("total")}
+              {translations.labels.status}
+            </SortableTableHead>
+            <SortableTableHead
+              align="right"
+              sorted={sortField === "total" && sortDirection}
+              onSort={() => handleSort("total")}
             >
-              <div className="flex items-center justify-end">
-                {translations.labels.totalContributions}
-                {getSortIcon("total")}
-              </div>
-            </TableHead>
+              {translations.labels.totalContributions}
+            </SortableTableHead>
             {isAdmin && (
-              <TableHead
-                className="hover:bg-muted/70 cursor-pointer text-right transition-colors select-none"
-                onClick={() => handleSort("initialDebt")}
+              <SortableTableHead
+                align="right"
+                sorted={sortField === "initialDebt" && sortDirection}
+                onSort={() => handleSort("initialDebt")}
               >
-                <div className="flex items-center justify-end">
-                  {translations.labels.initialDebt}
-                  {getSortIcon("initialDebt")}
-                </div>
-              </TableHead>
+                {translations.labels.initialDebt}
+              </SortableTableHead>
             )}
-            <TableHead
-              className="hover:bg-muted/70 cursor-pointer text-right transition-colors select-none"
-              onClick={() => handleSort("balance")}
+            <SortableTableHead
+              align="right"
+              sorted={sortField === "balance" && sortDirection}
+              onSort={() => handleSort("balance")}
             >
-              <div className="flex items-center justify-end">
-                {translations.labels.totalOutstandingDebt}
-                {getSortIcon("balance")}
-              </div>
-            </TableHead>
+              {translations.labels.totalOutstandingDebt}
+            </SortableTableHead>
             <TableHead className="text-right">
               {translations.actions.viewDetail}
             </TableHead>
@@ -591,7 +570,7 @@ export default function LotCards({
           ))}
         </TableBody>
       </Table>
-    </div>
+    </TableFrame>
   );
 
   return (

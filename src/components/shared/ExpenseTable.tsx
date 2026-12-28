@@ -2,8 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  ChevronUp,
-  ChevronDown,
   Edit,
   Trash2,
   FileText,
@@ -15,7 +13,6 @@ import { Expense } from "@/types/expenses.types";
 import { ContributionType } from "@/types/contributions.types";
 import { translations } from "@/lib/translations";
 import { formatCurrency, formatDateForDisplay } from "@/lib/utils";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import TypeBadge from "@/components/shared/TypeBadge";
 import ApprovalStatusBadge from "@/components/shared/ApprovalStatusBadge";
@@ -23,9 +20,12 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
+  TableFrame,
   TableHead,
   TableHeader,
   TableRow,
+  SortableTableHead,
 } from "@/components/ui/Table";
 
 interface ExpenseTableProps {
@@ -121,256 +121,202 @@ export default function ExpenseTable({
     }
   };
 
-  const getSortIcon = (field: SortField) => {
-    if (sortField !== field) return null;
-    return sortDirection === "asc" ? (
-      <ChevronUp className="ml-1 h-4 w-4" />
-    ) : (
-      <ChevronDown className="ml-1 h-4 w-4" />
-    );
-  };
-
   return (
     <div className="space-y-6">
-      <Card className="shadow-sm">
-        <CardContent className="p-0">
-          <div className="overflow-hidden rounded-md border-0">
-            <Table className="border-separate border-spacing-0">
-              <TableHeader>
-                <TableRow className="bg-muted/50 hover:bg-muted/50">
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("date")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.date}
-                      {getSortIcon("date")}
+      <TableFrame>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <SortableTableHead
+                sorted={sortField === "date" && sortDirection}
+                onSort={() => handleSort("date")}
+              >
+                {translations.labels.date}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "type" && sortDirection}
+                onSort={() => handleSort("type")}
+              >
+                {translations.labels.type}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "description" && sortDirection}
+                onSort={() => handleSort("description")}
+              >
+                {translations.labels.description}
+              </SortableTableHead>
+              <SortableTableHead
+                align="right"
+                sorted={sortField === "amount" && sortDirection}
+                onSort={() => handleSort("amount")}
+              >
+                {translations.labels.amount}
+              </SortableTableHead>
+              <SortableTableHead
+                sorted={sortField === "receiptNumber" && sortDirection}
+                onSort={() => handleSort("receiptNumber")}
+                detail={
+                  sortedExpenses.length > 0 &&
+                  `${sortedExpenses.filter((e) => e.receiptFileUrl || e.receiptNumber).length}/${sortedExpenses.length}`
+                }
+              >
+                {translations.labels.support}
+              </SortableTableHead>
+              <TableHead>{translations.labels.reconciliation}</TableHead>
+              {showActionsColumn && (
+                <TableHead className="text-center">
+                  {translations.labels.actions}
+                </TableHead>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sortedExpenses.map((expense) => (
+              <TableRow key={expense.id}>
+                <TableCell>
+                  <div className="font-medium">
+                    {formatDateForDisplay(expense.date)}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <TypeBadge type={expense.type as ContributionType} />
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium">{expense.description}</div>
+                  {expense.category && (
+                    <div className="text-muted-foreground mt-0.5 text-xs">
+                      {expense.category}
                     </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("type")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.type}
-                      {getSortIcon("type")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("description")}
-                  >
-                    <div className="flex items-center gap-1">
-                      {translations.labels.description}
-                      {getSortIcon("description")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-right font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("amount")}
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      {translations.labels.amount}
-                      {getSortIcon("amount")}
-                    </div>
-                  </TableHead>
-                  <TableHead
-                    className="bg-muted/50 hover:bg-muted/70 border-border cursor-pointer border-b-2 px-6 py-4 text-left font-semibold tracking-wide transition-colors select-none"
-                    onClick={() => handleSort("receiptNumber")}
-                  >
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-1">
-                        {translations.labels.support}
-                        {getSortIcon("receiptNumber")}
-                      </div>
-                      {(() => {
-                        const withReceipts = sortedExpenses.filter(
-                          (e) => e.receiptFileUrl || e.receiptNumber
-                        ).length;
-                        const total = sortedExpenses.length;
-                        return total > 0 ? (
-                          <span className="text-muted-foreground mt-1 text-xs">
-                            {withReceipts}/{total}
-                          </span>
-                        ) : null;
-                      })()}
-                    </div>
-                  </TableHead>
-                  <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-left font-semibold tracking-wide">
-                    {translations.labels.reconciliation}
-                  </TableHead>
-                  {showActionsColumn && (
-                    <TableHead className="bg-muted/50 border-border border-b-2 px-6 py-4 text-center font-semibold tracking-wide">
-                      {translations.labels.actions}
-                    </TableHead>
                   )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedExpenses.map((expense, index) => (
-                  <TableRow
-                    key={expense.id}
-                    className={`group border-border/50 hover:bg-muted/50 border-b transition-all duration-200 ${
-                      index % 2 === 0 ? "bg-background" : "bg-muted/20"
-                    }`}
-                  >
-                    <TableCell className="px-6 py-4">
-                      <div className="font-medium">
-                        {formatDateForDisplay(expense.date)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="text-destructive font-semibold">
+                    {formatCurrency(expense.amount)}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-muted-foreground flex items-center gap-2">
+                    {expense.receiptFileUrl && (
+                      <div
+                        className="cursor-pointer rounded bg-green-100 p-1 transition-colors hover:bg-green-200"
+                        onClick={() =>
+                          window.open(expense.receiptFileUrl!, "_blank")
+                        }
+                        title={translations.actions.viewReceipt}
+                      >
+                        <FileText className="h-3.5 w-3.5 text-green-600" />
                       </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <TypeBadge type={expense.type as ContributionType} />
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <div className="font-medium">{expense.description}</div>
-                      {expense.category && (
-                        <div className="text-muted-foreground mt-0.5 text-xs">
-                          {expense.category}
-                        </div>
+                    )}
+                    <span>{expense.receiptNumber || "—"}</span>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <ApprovalStatusBadge status={expense.approvalStatus} />
+                </TableCell>
+                {showActionsColumn && (
+                  <TableCell>
+                    <div className="flex items-center justify-center gap-1">
+                      {(isAdmin || isTreasurer) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onViewHistory?.(expense)}
+                          className="hover:bg-muted h-8 w-8 p-0"
+                          title={translations.actions.viewHistory}
+                        >
+                          <History className="h-4 w-4" />
+                        </Button>
                       )}
-                    </TableCell>
-                    <TableCell className="px-6 py-4 text-right">
-                      <div className="text-destructive font-semibold">
-                        {formatCurrency(expense.amount)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <div className="text-muted-foreground flex items-center gap-2">
-                        {expense.receiptFileUrl && (
-                          <div
-                            className="cursor-pointer rounded bg-green-100 p-1 transition-colors hover:bg-green-200"
-                            onClick={() =>
-                              window.open(expense.receiptFileUrl!, "_blank")
-                            }
-                            title={translations.actions.viewReceipt}
-                          >
-                            <FileText className="h-3.5 w-3.5 text-green-600" />
-                          </div>
-                        )}
-                        <span>{expense.receiptNumber || "—"}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-6 py-4">
-                      <ApprovalStatusBadge status={expense.approvalStatus} />
-                    </TableCell>
-                    {showActionsColumn && (
-                      <TableCell className="px-6 py-4">
-                        <div className="flex items-center justify-center gap-1">
-                          {(isAdmin || isTreasurer) && (
+                      {isTreasurer && (
+                        <>
+                          {expense.approvalStatus !== "approved" && (
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => onViewHistory?.(expense)}
-                              className="hover:bg-muted h-8 w-8 p-0"
-                              title={translations.actions.viewHistory}
+                              onClick={() => onApprove?.(expense)}
+                              className="h-8 w-8 p-0 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+                              title={translations.actions.approve}
                             >
-                              <History className="h-4 w-4" />
+                              <CheckCircle2 className="h-4 w-4" />
                             </Button>
                           )}
-                          {isTreasurer && (
-                            <>
-                              {expense.approvalStatus !== "approved" && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => onApprove?.(expense)}
-                                  className="h-8 w-8 p-0 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                  title={translations.actions.approve}
-                                >
-                                  <CheckCircle2 className="h-4 w-4" />
-                                </Button>
-                              )}
-                              {expense.approvalStatus === "approved" && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => onUnapprove?.(expense)}
-                                  className="h-8 w-8 p-0 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
-                                  title={translations.actions.unapprove}
-                                >
-                                  <RotateCcw className="h-4 w-4" />
-                                </Button>
-                              )}
-                            </>
+                          {expense.approvalStatus === "approved" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => onUnapprove?.(expense)}
+                              className="h-8 w-8 p-0 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
+                              title={translations.actions.unapprove}
+                            >
+                              <RotateCcw className="h-4 w-4" />
+                            </Button>
                           )}
-                          {isAdmin && (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => onEdit?.(expense)}
-                                className="hover:bg-muted h-8 w-8 p-0"
-                                title={`${translations.actions.edit} ${translations.labels.expenses.toLowerCase()}`}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              {expense.approvalStatus !== "approved" && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => onDelete?.(expense)}
-                                  className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                                  title={`${translations.actions.delete} ${translations.labels.expenses.toLowerCase()}`}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              )}
-                            </>
+                        </>
+                      )}
+                      {isAdmin && (
+                        <>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onEdit?.(expense)}
+                            className="hover:bg-muted h-8 w-8 p-0"
+                            title={`${translations.actions.edit} ${translations.labels.expenses.toLowerCase()}`}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          {expense.approvalStatus !== "approved" && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => onDelete?.(expense)}
+                              className="hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
+                              title={`${translations.actions.delete} ${translations.labels.expenses.toLowerCase()}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           )}
-                        </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-                {sortedExpenses.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={showActionsColumn ? 7 : 6}
-                      className="px-6 py-12 text-center"
-                    >
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="bg-muted/30 flex h-16 w-16 items-center justify-center rounded-full">
-                          <span className="text-muted-foreground text-2xl">
-                            💳
-                          </span>
-                        </div>
-                        <p className="text-muted-foreground font-medium">
-                          {translations.messages.noExpenses}
-                        </p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                        </>
+                      )}
+                    </div>
+                  </TableCell>
                 )}
-                {sortedExpenses.length > 0 && (
-                  <>
-                    <TableRow>
-                      <TableCell
-                        colSpan={showActionsColumn ? 7 : 6}
-                        className="border-muted border-t-2 p-0"
-                      />
-                    </TableRow>
-                    <TableRow className="bg-muted/40 hover:bg-muted/50 transition-colors">
-                      <TableCell
-                        className="px-6 py-4 font-semibold"
-                        colSpan={3}
-                      >
-                        {translations.labels.total}
-                      </TableCell>
-                      <TableCell className="px-6 py-4 text-right">
-                        <div className="text-destructive font-bold">
-                          {formatCurrency(tableTotal)}
-                        </div>
-                      </TableCell>
-                      <TableCell colSpan={showActionsColumn ? 3 : 2} />
-                    </TableRow>
-                  </>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+              </TableRow>
+            ))}
+            {sortedExpenses.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={showActionsColumn ? 7 : 6}
+                  className="py-12 text-center"
+                >
+                  <div className="flex flex-col items-center gap-3">
+                    <div className="bg-muted/30 flex h-16 w-16 items-center justify-center rounded-full">
+                      <span className="text-muted-foreground text-2xl">💳</span>
+                    </div>
+                    <p className="text-muted-foreground font-medium">
+                      {translations.messages.noExpenses}
+                    </p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+          {sortedExpenses.length > 0 && (
+            <TableFooter>
+              <TableRow>
+                <TableCell className="font-semibold" colSpan={3}>
+                  {translations.labels.total}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="text-destructive font-bold">
+                    {formatCurrency(tableTotal)}
+                  </div>
+                </TableCell>
+                <TableCell colSpan={showActionsColumn ? 3 : 2} />
+              </TableRow>
+            </TableFooter>
+          )}
+        </Table>
+      </TableFrame>
     </div>
   );
 }
