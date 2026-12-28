@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useActionState, useTransition, useState, useRef } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useReceiptUpload } from "@/hooks/useReceiptUpload";
+import { useModalSubmit } from "@/hooks/useModalSubmit";
 import { Expense, ExpenseType } from "@/types/expenses.types";
 import {
   createExpenseAction,
@@ -28,7 +29,8 @@ import {
   SelectValue,
 } from "@/components/ui/Select";
 import { FileUpload } from "@/components/ui/FileUpload";
-import { cn, formatDateForStorage } from "@/lib/utils";
+import FormErrorSummary from "@/components/shared/FormErrorSummary";
+import { formatDateForStorage } from "@/lib/utils";
 
 interface ExpenseModalProps {
   expense?: Expense | null;
@@ -43,29 +45,18 @@ export default function ExpenseModal({
 }: ExpenseModalProps) {
   const initialState: ExpenseState = { message: null, errors: {} };
   const action = expense ? updateExpenseAction : createExpenseAction;
-  const [state, formAction] = useActionState(action, initialState);
-  const [isPending, startTransition] = useTransition();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const submittingRef = useRef(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewFileName, setPreviewFileName] = useState<string | undefined>(
     expense?.receiptFileName || undefined
   );
   const { uploadReceipt, isUploading } = useReceiptUpload();
-  const isLoading = isUploading || isPending || isSubmitting;
   const isLocked = expense?.approvalStatus === "approved";
 
-  useEffect(() => {
-    if (state?.success) {
-      onClose();
-    }
-  }, [state, onClose]);
-
-  const handleSubmit = async (formData: FormData) => {
-    if (submittingRef.current) return;
-    submittingRef.current = true;
-    setIsSubmitting(true);
-    try {
+  const { state, isSubmitting, handleSubmit } = useModalSubmit({
+    action,
+    initialState,
+    prepare: async (formData) => {
+      // Upload the new file OR preserve the existing receipt data
       if (selectedFile || (expense && expense.receiptFileId)) {
         await uploadReceipt({
           type: "expense",
@@ -75,29 +66,23 @@ export default function ExpenseModal({
           additionalData: { category: formData.get("category") as string },
         });
       }
-
-      startTransition(() => {
-        const updatedExpense: Expense = {
-          id: expense?.id || 0,
-          type: (formData.get("type") as ExpenseType) || "others",
-          amount: parseFloat(formData.get("amount") as string),
-          date: formData.get("date") as string,
-          description: formData.get("description") as string,
-          category: formData.get("category") as string,
-          receiptNumber: formData.get("receiptNumber") as string,
-          approvalStatus: expense?.approvalStatus || "pending",
-        };
-        onSuccess(updatedExpense, !!expense);
-        formAction(formData);
-      });
-    } catch (error) {
-      submittingRef.current = false;
-      setIsSubmitting(false);
-      const errorInstance =
-        error instanceof Error ? error : new Error(String(error));
-      alert(`Error: ${errorInstance.message}`);
-    }
-  };
+    },
+    onSaved: (formData) => {
+      const updatedExpense: Expense = {
+        id: expense?.id || 0,
+        type: (formData.get("type") as ExpenseType) || "others",
+        amount: parseFloat(formData.get("amount") as string),
+        date: formData.get("date") as string,
+        description: formData.get("description") as string,
+        category: formData.get("category") as string,
+        receiptNumber: formData.get("receiptNumber") as string,
+        approvalStatus: expense?.approvalStatus || "pending",
+      };
+      onSuccess(updatedExpense, !!expense);
+      onClose();
+    },
+  });
+  const isLoading = isUploading || isSubmitting;
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
@@ -110,20 +95,7 @@ export default function ExpenseModal({
           </DialogTitle>
         </DialogHeader>
 
-        <form id="expense-form" action={handleSubmit} className="space-y-4">
-          {state.message && (
-            <div
-              className={cn(
-                "mb-4 text-sm",
-                state.message.includes("successfully")
-                  ? "text-emerald-600"
-                  : "text-destructive"
-              )}
-            >
-              {state.message}
-            </div>
-          )}
-
+        <form id="expense-form" onSubmit={handleSubmit} className="space-y-4">
           {expense && <input type="hidden" name="id" value={expense.id} />}
 
           {isLocked && (
@@ -279,6 +251,7 @@ export default function ExpenseModal({
             onRemovePreview={() => setPreviewFileName(undefined)}
           />
         </form>
+        <FormErrorSummary state={state} />
         <DialogFooter>
           <Button
             type="button"
@@ -288,11 +261,7 @@ export default function ExpenseModal({
           >
             {translations.actions.cancel}
           </Button>
-          <Button
-            type="submit"
-            form="expense-form"
-            disabled={isLoading}
-          >
+          <Button type="submit" form="expense-form" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="animate-spin" />

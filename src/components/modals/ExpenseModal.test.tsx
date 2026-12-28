@@ -15,7 +15,10 @@ vi.mock("@/lib/actions/expense-actions", () => ({
 
 async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(translations.labels.amount), "100");
-  await user.type(screen.getByLabelText(translations.labels.date), "2026-01-01");
+  await user.type(
+    screen.getByLabelText(translations.labels.date),
+    "2026-01-01"
+  );
 }
 
 describe("ExpenseModal", () => {
@@ -75,5 +78,26 @@ describe("ExpenseModal", () => {
       success: true,
       errors: {},
     });
+  });
+
+  it("stays open with the error and the typed data when it is not saved", async () => {
+    vi.mocked(createExpenseAction).mockResolvedValueOnce({
+      message: translations.errors.database,
+      success: false,
+    });
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+    render(<ExpenseModal onClose={vi.fn()} onSuccess={onSuccess} />);
+
+    await fillRequiredFields(user);
+    await user.click(
+      screen.getByRole("button", { name: translations.actions.save })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      translations.errors.database
+    );
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(translations.labels.amount)).toHaveValue(100);
   });
 });
