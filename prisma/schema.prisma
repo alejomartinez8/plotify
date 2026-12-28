@@ -478,14 +478,16 @@ model OauthClientAssertion {
   @@map("mcp_oauth_client_assertions")
 }
 
-// Who registered each record from Claude. `confirmationToken` is unique so a
+// Who registered or changed each record from Claude. Lots have text ids, so
+// they use `lotId` instead of `recordId`. `confirmationToken` is unique so a
 // retried request cannot register the same record twice.
 model McpAuditLog {
   id                String   @id @default(uuid())
   actorEmail        String
   tool              String
   recordType        String
-  recordId          Int
+  recordId          Int?
+  lotId             String?
   confirmationToken String   @unique
   createdAt         DateTime @default(now())
 

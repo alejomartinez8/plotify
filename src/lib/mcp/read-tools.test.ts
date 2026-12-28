@@ -107,10 +107,10 @@ describe("MCP read tools", () => {
 
   it("marks every tool as read-only except the ones that save", async () => {
     const { tools } = await rpc("tools/list", {});
-    expect(tools).toHaveLength(14);
+    expect(tools).toHaveLength(16);
     for (const tool of tools) {
       expect(tool.annotations.readOnlyHint, tool.name).toBe(
-        !/^(create|attach)_/.test(tool.name)
+        !/^(create|attach|update)_/.test(tool.name)
       );
       expect(tool.description, tool.name).toBeTruthy();
     }

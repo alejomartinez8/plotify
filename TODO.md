@@ -238,6 +238,7 @@
 - ✅ **Read tools** _(2026-12-22)_ - Lots, balances, pending, missing files, possible duplicates and WhatsApp reports
 - ✅ **Registration** _(2026-12-22)_ - Two-step contributions and expenses, duplicate check, safe retries and audit log
 - ✅ **Receipt file** _(2026-12-28)_ - Claude uploads it with the Google Drive connector and `attach_receipt_file` links it
+- ✅ **Third party of a lot** _(2026-12-28)_ - `prepare_lot_payer` and `update_lot_payer`, with confirmation
 - [ ] Verify the upload from a claude.ai chat, on web and phone
 - [ ] Read-only access for the Treasurer, once the read tools are proven
 
