@@ -26,14 +26,14 @@ A cash management system for residential plot communities, built to track contri
 - **Admin**: Full CRUD on lots, contributions, and expenses; manages users and quotas
 - **Treasurer**: Approves/un-approves records; read-only otherwise
 - **Owner**: Read-only access to all financial data, derived from the lot's registered email
-- **Authentication**: Google OAuth via NextAuth v5
+- **Authentication**: Google OAuth or email and password, via NextAuth v5
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: Next.js (App Router), React 19, TypeScript, Tailwind CSS 4, Shadcn/ui, Recharts
 - **Backend**: Next.js Server Actions, Zod validation
 - **Database**: PostgreSQL with Prisma ORM
-- **Auth**: NextAuth v5 (Google OAuth)
+- **Auth**: NextAuth v5 (Google OAuth, email and password)
 - **Storage**: Google Drive API for receipts
 - **Testing**: Vitest + Testing Library
 - **Deployment**: Vercel

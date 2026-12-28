@@ -35,6 +35,13 @@ All of them are read-only.
   must get an error instead of a false balance.
 - Payer identity documents are never returned.
 
+## Sign-in
+
+`/mcp/login` accepts Google or the web app's email and password. The password
+is checked by `src/lib/mcp/password-sign-in.ts` against `password_credentials`,
+so there is only one password per person. Better Auth's own email and password
+login is not used.
+
 ## Security rules
 
 - Only the `admin` role can connect. The role is read on every request, so
@@ -42,6 +49,7 @@ All of them are read-only.
 - Only Claude can register as a client (`ALLOWED_CLIENT_HOSTS` in
   `src/lib/mcp/config.ts`).
 - Google tokens are not stored in the MCP tables.
+- Changing a password disconnects Claude; it has to be connected again.
 
 ## Setup
 

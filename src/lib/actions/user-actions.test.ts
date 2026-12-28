@@ -16,6 +16,14 @@ vi.mock("@/lib/database/users", () => ({
   getUserById: (...args: unknown[]) => mockGetUserById(...args),
 }));
 
+const mockCreatePasswordLink = vi.fn();
+const mockDeletePasswordAccess = vi.fn();
+vi.mock("@/lib/database/passwords", () => ({
+  createPasswordLink: (...args: unknown[]) => mockCreatePasswordLink(...args),
+  deletePasswordAccess: (...args: unknown[]) =>
+    mockDeletePasswordAccess(...args),
+}));
+
 const mockGetUserEmail = vi.fn();
 vi.mock("@/lib/auth", () => ({
   getUserEmail: () => mockGetUserEmail(),
@@ -26,6 +34,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import {
+  createPasswordLinkAction,
   createUserAction,
   updateUserAction,
   deleteUserAction,
@@ -190,6 +199,9 @@ describe("deleteUserAction", () => {
     const result = await deleteUserAction("user-2");
 
     expect(result.success).toBe(true);
+    expect(mockDeletePasswordAccess).toHaveBeenCalledWith(
+      "someone-else@example.com"
+    );
   });
 
   it("refuses to let an admin delete their own record", async () => {
@@ -205,5 +217,32 @@ describe("deleteUserAction", () => {
     expect(result.success).toBe(false);
     expect(result.message).toBe(translations.errors.cannotRemoveSelf);
     expect(mockDeleteUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("createPasswordLinkAction", () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns a link with the token after the #", async () => {
+    mockCheckAdminAccess.mockResolvedValue(null);
+    mockGetUserEmail.mockResolvedValue("admin@example.com");
+    mockGetUserById.mockResolvedValue({ email: "treasurer@example.com" });
+    mockCreatePasswordLink.mockResolvedValue("tok3n");
+
+    const result = await createPasswordLinkAction("user-2");
+
+    expect(result.url).toMatch(/\/set-password#tok3n$/);
+    expect(mockCreatePasswordLink).toHaveBeenCalledWith(
+      "treasurer@example.com",
+      "admin@example.com"
+    );
+  });
+
+  it("is only for admins", async () => {
+    mockCheckAdminAccess.mockResolvedValue({ success: false });
+    expect((await createPasswordLinkAction("user-2")).success).toBe(false);
+    expect(mockCreatePasswordLink).not.toHaveBeenCalled();
   });
 });

@@ -20,5 +20,5 @@ export default async function LoginPage() {
 
 export const metadata = {
   title: "Iniciar Sesión - Parcela Jalisco",
-  description: "Ingresa con tu cuenta de Google para acceder al sistema",
+  description: "Ingresa con tu contraseña o con Google para acceder al sistema",
 };

@@ -1,4 +1,6 @@
 import { McpLoginButton } from "@/components/mcp/McpLoginButton";
+import { McpPasswordForm } from "@/components/mcp/McpPasswordForm";
+import { OrDivider } from "@/components/auth/OrDivider";
 import {
   Card,
   CardContent,
@@ -28,7 +30,9 @@ export default async function McpLoginPage({
           </CardDescription>
         </CardHeader>
         {!error && (
-          <CardContent>
+          <CardContent className="space-y-4">
+            <McpPasswordForm />
+            <OrDivider />
             <McpLoginButton />
           </CardContent>
         )}

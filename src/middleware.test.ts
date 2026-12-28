@@ -16,6 +16,7 @@ describe("middleware", () => {
 
   it.each([
     "/login",
+    "/set-password",
     "/api/mcp",
     "/api/mcp-auth/oauth2/token",
     "/mcp/consent",
@@ -26,13 +27,17 @@ describe("middleware", () => {
     expect(response.headers.get("X-Frame-Options")).toBe("DENY");
   });
 
-  it.each(["/", "/income", "/api/upload", "/api/mcp-other", "/mcpx"])(
-    "redirects %s to login without a web session",
-    async (path) => {
-      const response = await visit(path);
-      expect(response.headers.get("location")).toBe(
-        "http://localhost:3000/login"
-      );
-    }
-  );
+  it.each([
+    "/",
+    "/income",
+    "/account/password",
+    "/api/upload",
+    "/api/mcp-other",
+    "/mcpx",
+  ])("redirects %s to login without a web session", async (path) => {
+    const response = await visit(path);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/login"
+    );
+  });
 });

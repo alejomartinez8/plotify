@@ -8,13 +8,22 @@ import {
   getUserById,
   updateUser,
 } from "@/lib/database/users";
+import {
+  createPasswordLink,
+  deletePasswordAccess,
+} from "@/lib/database/passwords";
+import { getAppOrigin } from "@/lib/mcp/config";
 import { translations } from "@/lib/translations";
 import { logger } from "@/lib/logger";
 import { getUserEmail } from "@/lib/auth";
 import { checkAdminAccess } from "./helpers";
 
 const UserSchema = z.object({
-  email: z.string().email(translations.errors.userEmailInvalid),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email(translations.errors.userEmailInvalid),
   name: z.string().optional(),
   role: z.enum(["admin", "treasurer"], {
     message: translations.errors.userRoleRequired,
@@ -152,6 +161,11 @@ export async function updateUserAction(
         message: translations.errors.userAlreadyExists,
       };
     }
+
+    // The password belongs to the previous email
+    if (existing && existing.email.toLowerCase() !== email) {
+      await deletePasswordAccess(existing.email);
+    }
   } catch (error) {
     logger.error(
       "Database error during user update",
@@ -206,6 +220,8 @@ export async function deleteUserAction(id: string): Promise<UserState> {
       };
     }
 
+    if (target) await deletePasswordAccess(target.email);
+
     revalidatePath("/admin");
     actionTimer.end();
     return { success: true, message: `${translations.messages.deleted}.` };
@@ -220,5 +236,58 @@ export async function deleteUserAction(id: string): Promise<UserState> {
       success: false,
       message: `${translations.errors.database}: Failed to delete user.`,
     };
+  }
+}
+
+export type PasswordLinkState = {
+  success: boolean;
+  message?: string | null;
+  url?: string;
+};
+
+/**
+ * Creates the link a user opens to choose their password, both the first time
+ * and to reset it. The admin sends it, so no password is ever shared.
+ */
+export async function createPasswordLinkAction(
+  userId: string
+): Promise<PasswordLinkState> {
+  const actionTimer = logger.timer("Create Password Link Action");
+
+  const adminError = await checkAdminAccess<PasswordLinkState>(
+    actionTimer,
+    "Admin access required to manage users"
+  );
+  if (adminError) return adminError;
+
+  try {
+    const [createdBy, user] = await Promise.all([
+      getUserEmail(),
+      getUserById(userId),
+    ]);
+    if (!createdBy || !user) {
+      return { success: false, message: translations.errors.database };
+    }
+
+    const token = await createPasswordLink(user.email, createdBy);
+    logger.info("Password link created", {
+      component: "createPasswordLinkAction",
+      email: user.email,
+      createdBy,
+    });
+    // The token goes after "#" so it never reaches server logs
+    return {
+      success: true,
+      url: `${getAppOrigin()}/set-password#${token}`,
+    };
+  } catch (error) {
+    logger.error(
+      "Database error during password link creation",
+      error instanceof Error ? error : new Error(String(error)),
+      { component: "createPasswordLinkAction" }
+    );
+    return { success: false, message: translations.errors.database };
+  } finally {
+    actionTimer.end();
   }
 }

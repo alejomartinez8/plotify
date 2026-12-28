@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
-const PUBLIC_ROUTES = ["/login", "/unauthorized"];
+const PUBLIC_ROUTES = ["/login", "/unauthorized", "/set-password"];
 
 // Used by Claude, which has no web session. The MCP endpoint checks its own
 // access token, and the rest is the OAuth flow that issues that token.
@@ -44,5 +44,7 @@ export default async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Password sessions are checked against the database, which needs Node.js
+  runtime: "nodejs",
   matcher: ["/((?!_next/static|_next/image|favicon.ico|api/auth).*)"],
 };

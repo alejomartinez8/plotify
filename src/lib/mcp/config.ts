@@ -2,6 +2,8 @@
 export const MCP_SCOPE = "plotify:manage";
 
 export const MCP_AUTH_BASE_PATH = "/api/mcp-auth";
+/** Relative to MCP_AUTH_BASE_PATH. */
+export const PASSWORD_SIGN_IN_PATH = "/sign-in/password";
 export const MCP_PATH = "/api/mcp";
 export const MCP_LOGIN_PATH = "/mcp/login";
 export const MCP_CONSENT_PATH = "/mcp/consent";

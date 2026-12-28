@@ -247,6 +247,17 @@
 - ✅ **Tolerant payer phone** - Dots, special dashes and invisible pasted characters are ignored
 - [ ] Same value-keeping fix for the quota and user forms
 
+### ✅ Password sign-in _(2026-12-28)_
+
+> **Business Context**: Everyone was locked out when the Google OAuth client was
+> deleted. Google stays, but it is no longer the only way in.
+
+- ✅ **Web and MCP** - Same email and password for both (`password_credentials` table)
+- ✅ **My password** (`/account/password`) - Anyone signed in creates or changes their own
+- ✅ **Password links** - Admins create a single-use link (48 hours) per user in Admin → Usuarios
+- ✅ **Files still need Google** - Uploads without a Google session are refused with a clear message, and no longer reuse the previous person's Drive credentials
+- [ ] Password recovery by email, once the app can send emails
+
 ### ✅ Preview deployments disabled _(2026-12-28)_
 
 - ✅ Turned off in the Vercel project settings: sign-in only works on allowed domains, and preview builds ran `prisma migrate deploy`
@@ -282,7 +293,7 @@
 
 - **Development**: `npm run dev` for local development
 - **Database**: PostgreSQL with Prisma ORM
-- **Authentication**: NextAuth v5 with Google OAuth provider
+- **Authentication**: NextAuth v5 with Google OAuth or email and password
 - **Authorization**: Role-based (admin/treasurer/owner) — admin and treasurer via the `User` table managed from `/admin` (ADMIN_EMAILS env variable kept as a permanent recovery-only safety net for admin), owner derived from `Lot.ownerEmail`
 - **File Storage**: Google Drive OAuth integration for receipts and photos
 - **Logging**: Centralized logger service with structured logging

@@ -6,6 +6,7 @@ import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 import prisma from "@/lib/prisma";
 import { getRoleForEmail } from "@/lib/auth";
+import { passwordSignIn } from "./password-sign-in";
 import {
   MCP_AUTH_BASE_PATH,
   MCP_CONSENT_PATH,
@@ -77,6 +78,7 @@ function createMcpAuth() {
     // The JWT plugin's token route is not part of the OAuth flow
     disabledPaths: ["/token"],
     plugins: [
+      passwordSignIn({ canSignIn: canUseMcp }),
       jwt({ disableSettingJwtHeader: true }),
       mcp({
         loginPage: MCP_LOGIN_PATH,
